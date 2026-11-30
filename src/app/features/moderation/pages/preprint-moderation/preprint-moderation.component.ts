@@ -2,16 +2,14 @@ import { createDispatchMap } from '@ngxs/store';
 
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { Tab, TabList, TabPanels, Tabs } from 'primeng/tabs';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { SelectComponent } from '@osf/shared/components/select/select.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
-import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { IS_MEDIUM } from '@osf/shared/helpers/breakpoints.tokens';
 import { Primitive } from '@osf/shared/helpers/types.helper';
 
@@ -21,23 +19,12 @@ import { GetPreprintProvider } from '../../store/preprint-moderation';
 
 @Component({
   selector: 'osf-preprint-moderation',
-  imports: [
-    SubHeaderComponent,
-    TabList,
-    Tabs,
-    Tab,
-    RouterOutlet,
-    TabPanels,
-    TranslatePipe,
-    FormsModule,
-    SelectComponent,
-  ],
+  imports: [SubHeaderComponent, TabList, Tabs, Tab, TabPanel, RouterOutlet, TabPanels, TranslatePipe, SelectComponent],
   templateUrl: './preprint-moderation.component.html',
   styleUrl: './preprint-moderation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreprintModerationComponent implements OnInit {
-  readonly resourceType = ResourceType.Preprint;
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
 

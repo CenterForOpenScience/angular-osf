@@ -11,10 +11,9 @@ import { TruncatedTextComponent } from '@osf/shared/components/truncated-text/tr
 import { StopPropagationDirective } from '@osf/shared/directives/stop-propagation.directive';
 import { ReviewActionTrigger } from '@osf/shared/enums/trigger-action.enum';
 import { DateAgoPipe } from '@osf/shared/pipes/date-ago.pipe';
-import { FixSpecialCharPipe } from '@osf/shared/pipes/fix-special-char.pipe';
 
 import { PREPRINT_ACTION_LABEL, ReviewStatusIcon } from '../../constants';
-import { ActionStatus, SubmissionReviewStatus } from '../../enums';
+import { SubmissionReviewStatus } from '../../enums';
 import { PreprintSubmissionModel, PreprintWithdrawalSubmission } from '../../models';
 
 @Component({
@@ -31,31 +30,29 @@ import { PreprintSubmissionModel, PreprintWithdrawalSubmission } from '../../mod
     AccordionContent,
     ContributorsListComponent,
     StopPropagationDirective,
-    FixSpecialCharPipe,
   ],
   templateUrl: './preprint-submission-item.component.html',
   styleUrl: './preprint-submission-item.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreprintSubmissionItemComponent {
-  status = input.required<SubmissionReviewStatus>();
-  submission = input.required<PreprintSubmissionModel | PreprintWithdrawalSubmission>();
-  selected = output<void>();
-  loadContributors = output<void>();
-  loadMoreContributors = output<void>();
+  readonly status = input.required<SubmissionReviewStatus>();
+  readonly submission = input.required<PreprintSubmissionModel | PreprintWithdrawalSubmission>();
+  readonly selected = output<void>();
+  readonly loadContributors = output<void>();
+  readonly loadMoreContributors = output<void>();
 
   readonly reviewStatusIcon = ReviewStatusIcon;
   readonly actionLabel = PREPRINT_ACTION_LABEL;
-  readonly actionState = ActionStatus;
+
+  readonly limitValue = 1;
+  showAll = false;
 
   readonly visibleActions = computed(() =>
     this.submission().actions.filter((action) => action.trigger !== ReviewActionTrigger.ReportSpam)
   );
 
-  limitValue = 1;
-  showAll = false;
-
-  hasMoreContributors = computed(() => {
+  readonly hasMoreContributors = computed(() => {
     const submission = this.submission();
     return submission.contributors.length < submission.totalContributors;
   });
