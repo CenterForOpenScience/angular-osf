@@ -8,3 +8,8 @@ export interface RightControl {
   options: SelectOption[];
   event?: SubscriptionEvent;
 }
+
+export interface RightControlValueChange {
+  index: number;
+  value: boolean | string;
+}
