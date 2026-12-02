@@ -11,7 +11,7 @@ import { SubscriptionEvent } from '@osf/shared/enums/subscriptions/subscription-
 import { SubscriptionFrequency } from '@osf/shared/enums/subscriptions/subscription-frequency.enum';
 import { NotificationSubscription } from '@osf/shared/models/notifications/notification-subscription.model';
 
-import { RightControl } from '../../models';
+import { RightControl, RightControlValueChange } from '../../models';
 import { NotificationDescriptionPipe } from '../../pipes';
 import { ProjectDetailSettingAccordionComponent } from '../project-detail-setting-accordion/project-detail-setting-accordion.component';
 
@@ -52,7 +52,7 @@ export class ProjectSettingNotificationsComponent {
     });
   }
 
-  changeEmittedValue(emittedValue: { index: number; value: boolean | string }): void {
+  changeEmittedValue(emittedValue: RightControlValueChange): void {
     if (this.allAccordionData) {
       this.notificationEmitValue.emit({
         id: this.notifications()[0].id,
