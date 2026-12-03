@@ -1774,7 +1774,8 @@
           "education": "Education history",
           "employment": "Employment history",
           "name": "Name",
-          "permissions": "Permissions"
+          "permissions": "Permissions",
+          "reorder": "Reorder"
         }
       },
       "toastMessages": {
@@ -2969,7 +2970,8 @@
       "description": "Identify the main subject areas that your research pertains to. This helps categorize your work and makes it easier for others in your field to find and reference it.",
       "noSelected": "No subjects selected",
       "noSubject": "No subjects found",
-      "searchSubjects": "Search subjects"
+      "searchSubjects": "Search subjects",
+      "subjectTree": "Subjects tree"
     },
     "tags": {
       "description": "Enter specific keywords that describe the key elements and concepts of your research. These keywords will improve the discoverability of your registration in search results and databases.",

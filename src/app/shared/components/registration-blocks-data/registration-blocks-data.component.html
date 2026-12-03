@@ -1,12 +1,12 @@
 @for (question of questions(); track question.id) {
   <div [class.mb-4]="!$last">
-    <h4 class="mb-2">
+    <h3 class="text-sm mb-2">
       {{ question.displayText }}
 
       @if (!isOriginalRevision() && updatedKeysMap()[question.responseKey!]) {
         <p-tag class="font-bold" [value]="'common.labels.updated' | translate" severity="warn"></p-tag>
       }
-    </h4>
+    </h3>
 
     @if (reviewData()[question.responseKey!]) {
       @switch (question.fieldType) {
@@ -48,7 +48,7 @@
       @if (question.fieldType === FieldType.File) {
         <p class="font-italic">{{ 'common.labels.noFiles' | translate }}</p>
       } @else if (question.fieldType === FieldType.Paragraph) {
-        <p class="preserve-whitespace">{{ question.paragraphText! | translate }}</p>
+        <p class="preserve-whitespace">{{ question.paragraphText }}</p>
       } @else {
         <p class="font-italic">{{ 'common.labels.noData' | translate }}</p>
       }

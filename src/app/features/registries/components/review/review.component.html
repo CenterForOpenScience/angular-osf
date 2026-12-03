@@ -8,7 +8,7 @@
     <h2 class="mb-4">{{ 'navigation.metadata' | translate }}</h2>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'common.labels.title' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'common.labels.title' | translate }}</h3>
       @if (draft?.title) {
         <p data-test-review-response="title">{{ draft?.title }}</p>
       } @else {
@@ -18,7 +18,7 @@
     </div>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'common.labels.description' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'common.labels.description' | translate }}</h3>
       @if (draft?.description) {
         <p data-test-review-response="description">{{ draft?.description }}</p>
       } @else {
@@ -28,7 +28,7 @@
     </div>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'common.labels.contributors' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'common.labels.contributors' | translate }}</h3>
 
       <osf-contributors-list
         [contributors]="contributors()"
@@ -39,7 +39,7 @@
     </div>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'common.labels.license' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'common.labels.license' | translate }}</h3>
 
       @if (draft?.license?.id && selectedLicense) {
         <osf-license-display [license]="selectedLicense" [licenseOptions]="licenseOptionsRecord()" />
@@ -50,7 +50,7 @@
     </div>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'common.labels.subjects' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'common.labels.subjects' | translate }}</h3>
       @if (selectedSubjects.length) {
         <div class="flex flex-wrap gap-2">
           @for (subject of selectedSubjects; track subject.id) {
@@ -64,7 +64,7 @@
     </div>
 
     <div class="mb-4">
-      <h4 class="mb-2">{{ 'shared.tags.title' | translate }}</h4>
+      <h3 class="text-sm mb-2">{{ 'shared.tags.title' | translate }}</h3>
       @if (tags?.length) {
         <div class="flex flex-wrap gap-2" data-test-tags-widget-tag-input>
           @for (tag of tags; track tag) {
