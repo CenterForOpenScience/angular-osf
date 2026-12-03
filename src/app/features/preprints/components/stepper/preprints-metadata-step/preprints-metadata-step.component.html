@@ -54,9 +54,16 @@
 
 <p-card class="card mt-4">
   <div>
-    <h2>{{ 'preprints.preprintStepper.metadata.publicationDoi.title' | translate }}</h2>
+    <h2 id="publication-doi-title">{{ 'preprints.preprintStepper.metadata.publicationDoi.title' | translate }}</h2>
 
-    <input id="doi" class="mt-4" pInputText type="text" [formControl]="metadataForm.controls['doi']" />
+    <input
+      id="doi"
+      class="mt-4"
+      pInputText
+      type="text"
+      [formControl]="metadataForm.controls['doi']"
+      [attr.aria-labelledby]="'publication-doi-title'"
+    />
 
     @let doiControl = metadataForm.controls['doi'];
 
@@ -69,12 +76,13 @@
 </p-card>
 
 <p-card class="card mt-4">
-  <h2>{{ 'preprints.preprintStepper.metadata.publicationDateTitle' | translate }}</h2>
+  <h2 id="publication-date-title">{{ 'preprints.preprintStepper.metadata.publicationDateTitle' | translate }}</h2>
 
   <p-datePicker
     inputId="publicationDate"
     class="w-full mt-4"
     [formControl]="metadataForm.controls['originalPublicationDate']"
+    [ariaLabelledBy]="'publication-date-title'"
     [iconDisplay]="'input'"
     [showIcon]="true"
     [showOnFocus]="true"
@@ -91,6 +99,7 @@
   <h2 class="mb-4">{{ 'preprints.preprintStepper.metadata.publicationCitationTitle' | translate }}</h2>
 
   <osf-text-input
+    [ariaLabel]="'preprints.preprintStepper.metadata.publicationCitationTitle'"
     [control]="metadataForm.controls['customPublicationCitation']"
     [maxLength]="inputLimits.citation.maxLength"
   />
