@@ -77,7 +77,7 @@ describe('RegistrationBlocksDataComponent', () => {
     fixture.componentRef.setInput('reviewData', MOCK_REVIEW);
     fixture.detectChanges();
 
-    const headings = fixture.nativeElement.querySelectorAll('h4');
+    const headings = fixture.nativeElement.querySelectorAll('h3');
     expect(headings.length).toBe(2);
     expect(headings[0].textContent).toContain('Q1');
   });
