@@ -21,16 +21,17 @@
 
     <div class="flex gap-2" role="group" aria-label="Affiliations">
       @for (institution of institutions(); track institution.id) {
-        <div class="flex align-items-center relative gap-2">
+        <label [for]="institution.id" class="flex align-items-center relative gap-2">
           <p-checkbox
             [inputId]="institution.id"
             class="absolute top-0 affiliation-checkbox"
             [value]="institution"
             [ngModel]="selectedInstitutions()"
+            [ariaLabel]="institution.name"
             (onChange)="selectDeselectInstitution(institution)"
           />
-          <img class="fit-contain" [ngSrc]="institution.assets.logo" [alt]="institution.name" height="44" width="44" />
-        </div>
+          <img class="fit-contain" [ngSrc]="institution.assets.logo" alt="" height="44" width="44" />
+        </label>
       }
     </div>
   </div>
