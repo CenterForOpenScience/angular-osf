@@ -9,6 +9,7 @@
   <ng-template #header>
     <tr>
       <th>
+        <span class="visually-hidden">{{ 'project.contributors.table.headers.reorder' | translate }}</span>
         @if (deactivatedContributors()) {
           <osf-info-icon [tooltipText]="'project.contributors.reorderDeactivateTooltip'"></osf-info-icon>
         }
@@ -51,7 +52,9 @@
       @if (showEducation()) {
         <th>{{ 'project.contributors.table.headers.education' | translate }}</th>
       }
-      <th></th>
+      <th>
+        <span class="visually-hidden">{{ 'common.buttons.delete' | translate }}</span>
+      </th>
     </tr>
   </ng-template>
 
