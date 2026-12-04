@@ -4,9 +4,14 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'pr
 import { ChartModule } from 'primeng/chart';
 
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, PLATFORM_ID, signal } from '@angular/core';
 
-import { PIE_CHART_PALETTE } from '@osf/shared/constants/pie-chart-palette';
+import {
+  buildCartesianChartData,
+  ChartCssVars,
+  readChartCssVars,
+  resolveDatasetColor,
+} from '@osf/shared/helpers/chart.helper';
 import { DatasetInput } from '@osf/shared/models/charts/dataset-input.model';
 
 import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
@@ -28,60 +33,39 @@ import { ChartData, ChartOptions } from 'chart.js';
   styleUrl: './bar-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BarChartComponent implements OnInit {
-  isLoading = input<boolean>(false);
-  title = input<string>('');
-  labels = input<string[]>([]);
-  datasets = input<DatasetInput[]>([]);
-  showLegend = input<boolean>(false);
-  showGrid = input<boolean>(false);
-  showTicks = input<boolean>(true);
+export class BarChartComponent {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly cssVars = signal<ChartCssVars | null>(null);
 
-  orientation = input<'horizontal' | 'vertical'>('horizontal');
-  showExpandedSection = input<boolean>(false);
+  readonly isLoading = input<boolean>(false);
+  readonly title = input<string>('');
+  readonly labels = input<string[]>([]);
+  readonly datasets = input<DatasetInput[]>([]);
+  readonly showTicks = input<boolean>(true);
+  readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+  readonly showExpandedSection = input<boolean>(false);
 
-  options = signal<ChartOptions | null>(null);
-  data = signal<ChartData | null>(null);
+  readonly barColor = computed(() => resolveDatasetColor(this.datasets(), this.cssVars()));
 
-  platformId = inject(PLATFORM_ID);
-  readonly PIE_CHART_PALETTE = PIE_CHART_PALETTE;
+  readonly data = computed<ChartData | null>(() => {
+    const vars = this.cssVars();
+    return vars ? buildCartesianChartData(this.labels(), this.datasets(), vars) : null;
+  });
 
-  ngOnInit() {
-    if (isPlatformBrowser(this.platformId)) {
-      const documentStyle = getComputedStyle(document.documentElement);
-      const textColorSecondary = documentStyle.getPropertyValue('--dark-blue-1');
-      const surfaceBorder = documentStyle.getPropertyValue('--grey-2');
-      const defaultBackgroundColor = documentStyle.getPropertyValue('--pr-blue-1');
-      const defaultBorderColor = documentStyle.getPropertyValue('--pr-blue-1');
-
-      this.setChartData(defaultBackgroundColor, defaultBorderColor);
-      this.setChartOptions(textColorSecondary, surfaceBorder);
+  readonly options = computed<ChartOptions | null>(() => {
+    const vars = this.cssVars();
+    if (!vars) {
+      return null;
     }
-  }
 
-  private setChartData(defaultBackgroundColor: string, defaultBorderColor: string) {
-    const chartDatasets = this.datasets().map((dataset) => ({
-      label: dataset.label,
-      data: dataset.data,
-      backgroundColor: dataset.color || defaultBackgroundColor,
-      borderColor: dataset.color || defaultBorderColor,
-    }));
-
-    this.data.set({
-      labels: this.labels(),
-      datasets: chartDatasets,
-    });
-  }
-
-  private setChartOptions(textColorSecondary: string, surfaceBorder: string) {
-    this.options.set({
+    return {
       indexAxis: this.orientation() === 'horizontal' ? 'y' : 'x',
       maintainAspectRatio: false,
       aspectRatio: 0.9,
       responsive: true,
       plugins: {
         legend: {
-          display: this.showLegend(),
+          display: false,
           position: 'top',
         },
       },
@@ -89,24 +73,30 @@ export class BarChartComponent implements OnInit {
         x: {
           ticks: {
             display: this.showTicks(),
-            color: textColorSecondary,
+            color: vars.textColorSecondary,
           },
           grid: {
-            display: this.showGrid(),
-            color: surfaceBorder,
+            display: false,
+            color: vars.surfaceBorder,
           },
         },
         y: {
           ticks: {
             display: this.showTicks(),
-            color: textColorSecondary,
+            color: vars.textColorSecondary,
           },
           grid: {
-            display: this.showGrid(),
-            color: surfaceBorder,
+            display: false,
+            color: vars.surfaceBorder,
           },
         },
       },
-    });
+    };
+  });
+
+  constructor() {
+    if (this.isBrowser) {
+      this.cssVars.set(readChartCssVars());
+    }
   }
 }

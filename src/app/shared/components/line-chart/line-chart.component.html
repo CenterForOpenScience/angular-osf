@@ -1,9 +1,14 @@
 <h2>{{ title() | translate }}</h2>
 
-@if (isLoading()) {
-  <osf-loading-spinner></osf-loading-spinner>
-} @else {
+@if (data() && options()) {
   <div class="flex align-items-center justify-content-center w-full h-full">
-    <p-chart class="mt-4 w-full" type="line" responsive="true" [data]="data()" [options]="options()"></p-chart>
+    <p-chart
+      class="mt-4 w-full"
+      type="line"
+      responsive="true"
+      [data]="data()"
+      [options]="options()"
+      [ariaLabel]="title() | translate"
+    ></p-chart>
   </div>
 }
