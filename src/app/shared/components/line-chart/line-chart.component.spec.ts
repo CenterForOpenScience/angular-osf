@@ -1,15 +1,12 @@
-import { MockComponent, MockModule, MockProvider } from 'ng-mocks';
+import { MockModule } from 'ng-mocks';
 
 import { ChartModule } from 'primeng/chart';
 
-import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DatasetInput } from '@osf/shared/models/charts/dataset-input.model';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
-
-import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 
 import { LineChartComponent } from './line-chart.component';
 
@@ -19,8 +16,8 @@ describe('LineChartComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [LineChartComponent, MockModule(ChartModule), MockComponent(LoadingSpinnerComponent)],
-      providers: [provideOSFCore(), MockProvider(PLATFORM_ID, 'browser')],
+      imports: [LineChartComponent, MockModule(ChartModule)],
+      providers: [provideOSFCore()],
     });
 
     fixture = TestBed.createComponent(LineChartComponent);
@@ -28,199 +25,32 @@ describe('LineChartComponent', () => {
   });
 
   it('should have default values', () => {
-    expect(component.isLoading()).toBe(false);
     expect(component.title()).toBe('');
     expect(component.labels()).toEqual([]);
     expect(component.datasets()).toEqual([]);
-    expect(component.showLegend()).toBe(false);
-    expect(component.showGrid()).toBe(false);
   });
 
-  it('should initialize data and options signals', () => {
-    const mockGetPropertyValue = vi.fn((prop: string) => {
-      const colors: Record<string, string> = {
-        '--dark-blue-1': '#1a365d',
-        '--grey-2': '#e2e8f0',
-        '--pr-blue-1': '#3182ce',
-      };
-      return colors[prop] || '#000000';
-    });
+  it('should compute chart data and options from inputs', () => {
+    const labels = ['Mon', 'Tue'];
+    const datasets: DatasetInput[] = [{ label: 'Visits', data: [1, 2] }];
 
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      getPropertyValue: mockGetPropertyValue,
-    } as any);
+    fixture.componentRef.setInput('labels', labels);
+    fixture.componentRef.setInput('datasets', datasets);
+    fixture.detectChanges();
 
-    component.ngOnInit();
-
-    expect(component.data()).toBeDefined();
-    expect(component.options()).toBeDefined();
+    expect(component.data()?.labels).toEqual(labels);
+    expect(component.data()?.datasets).toHaveLength(1);
+    expect(component.options()?.aspectRatio).toBe(0.8);
+    expect(component.options()?.plugins?.legend).toEqual(expect.objectContaining({ display: false }));
+    expect(component.options()?.scales?.['x']?.ticks).toEqual(expect.objectContaining({ maxTicksLimit: 10 }));
+    expect(component.options()?.scales?.['x']?.grid).toEqual(expect.objectContaining({ display: false }));
   });
 
-  it('should initialize chart on browser platform', () => {
-    const mockGetPropertyValue = vi.fn((prop: string) => {
-      const colors: Record<string, string> = {
-        '--dark-blue-1': '#1a365d',
-        '--grey-2': '#e2e8f0',
-        '--pr-blue-1': '#3182ce',
-      };
-      return colors[prop] || '#000000';
-    });
+  it('should use dataset color when provided', () => {
+    fixture.componentRef.setInput('datasets', [{ label: 'Visits', data: [1], color: '#ff0000' }]);
+    fixture.detectChanges();
 
-    const mockGetComputedStyle = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      getPropertyValue: mockGetPropertyValue,
-    } as any);
-
-    const markForCheckSpy = vi.spyOn(component['cd'], 'markForCheck');
-
-    component.ngOnInit();
-
-    expect(mockGetComputedStyle).toHaveBeenCalledWith(document.documentElement);
-    expect(component.data()).toBeDefined();
-    expect(component.options()).toBeDefined();
-    expect(markForCheckSpy).toHaveBeenCalled();
-
-    mockGetComputedStyle.mockRestore();
-  });
-
-  it('should call setChartData and setChartOptions on browser platform', () => {
-    const mockGetPropertyValue = vi.fn((prop: string) => {
-      const colors: Record<string, string> = {
-        '--dark-blue-1': '#1a365d',
-        '--grey-2': '#e2e8f0',
-        '--pr-blue-1': '#3182ce',
-      };
-      return colors[prop] || '#000000';
-    });
-
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      getPropertyValue: mockGetPropertyValue,
-    } as any);
-
-    const setChartDataSpy = vi.spyOn(component as any, 'setChartData');
-    const setChartOptionsSpy = vi.spyOn(component as any, 'setChartOptions');
-
-    component.initChart();
-
-    expect(setChartDataSpy).toHaveBeenCalled();
-    expect(setChartOptionsSpy).toHaveBeenCalled();
-  });
-
-  describe('Chart Data Configuration', () => {
-    const mockLabels = ['Jan', 'Feb', 'Mar'];
-    const mockDatasets: DatasetInput[] = [
-      { label: 'Dataset 1', data: [10, 20, 30] },
-      { label: 'Dataset 2', data: [15, 25, 35], color: '#ff0000' },
-    ];
-
-    beforeEach(() => {
-      const mockGetPropertyValue = vi.fn((prop: string) => {
-        const colors: Record<string, string> = {
-          '--dark-blue-1': '#1a365d',
-          '--grey-2': '#e2e8f0',
-          '--pr-blue-1': '#3182ce',
-        };
-        return colors[prop] || '#000000';
-      });
-
-      vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-        getPropertyValue: mockGetPropertyValue,
-      } as any);
-
-      fixture.componentRef.setInput('labels', mockLabels);
-      fixture.componentRef.setInput('datasets', mockDatasets);
-      component.ngOnInit();
-    });
-
-    it('should map datasets correctly with default colors from CSS variables', () => {
-      const chartData = component.data();
-      expect(chartData.datasets).toHaveLength(2);
-      expect(chartData.datasets[0].label).toBe('Dataset 1');
-      expect(chartData.datasets[0].data).toEqual([10, 20, 30]);
-      expect(chartData.datasets[0].backgroundColor).toBe('#3182ce');
-      expect(chartData.datasets[0].borderColor).toBe('#3182ce');
-    });
-
-    it('should use custom color when provided in dataset', () => {
-      const chartData = component.data();
-      expect(chartData.datasets[1].backgroundColor).toBe('#ff0000');
-      expect(chartData.datasets[1].borderColor).toBe('#ff0000');
-    });
-
-    it('should include correct labels from input', () => {
-      const chartData = component.data();
-      expect(chartData.labels).toEqual(mockLabels);
-    });
-
-    it('should have correct dataset structure', () => {
-      const chartData = component.data();
-      const dataset = chartData.datasets[0];
-      expect(dataset).toHaveProperty('label');
-      expect(dataset).toHaveProperty('data');
-      expect(dataset).toHaveProperty('backgroundColor');
-      expect(dataset).toHaveProperty('borderColor');
-    });
-
-    it('should handle multiple datasets correctly', () => {
-      const chartData = component.data();
-      expect(chartData.datasets).toHaveLength(2);
-      expect(chartData.datasets[0].label).toBe('Dataset 1');
-      expect(chartData.datasets[1].label).toBe('Dataset 2');
-    });
-  });
-
-  describe('Input Updates', () => {
-    beforeEach(() => {
-      const mockGetPropertyValue = vi.fn((prop: string) => {
-        const colors: Record<string, string> = {
-          '--dark-blue-1': '#1a365d',
-          '--grey-2': '#e2e8f0',
-          '--pr-blue-1': '#3182ce',
-        };
-        return colors[prop] || '#000000';
-      });
-
-      vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-        getPropertyValue: mockGetPropertyValue,
-      } as any);
-    });
-
-    it('should update title input', () => {
-      fixture.componentRef.setInput('title', 'Test Title');
-      fixture.detectChanges();
-      expect(component.title()).toBe('Test Title');
-    });
-
-    it('should update isLoading input', () => {
-      fixture.componentRef.setInput('isLoading', true);
-      fixture.detectChanges();
-      expect(component.isLoading()).toBe(true);
-    });
-
-    it('should update labels input and reinitialize chart', () => {
-      const newLabels = ['New Label 1', 'New Label 2'];
-      fixture.componentRef.setInput('labels', newLabels);
-      component.ngOnInit();
-      expect(component.data().labels).toEqual(newLabels);
-    });
-
-    it('should update datasets input and reinitialize chart', () => {
-      const newDatasets: DatasetInput[] = [{ label: 'New Dataset', data: [1, 2, 3] }];
-      fixture.componentRef.setInput('datasets', newDatasets);
-      component.ngOnInit();
-      expect(component.data().datasets).toHaveLength(1);
-      expect(component.data().datasets[0].label).toBe('New Dataset');
-    });
-
-    it('should update showLegend input', () => {
-      fixture.componentRef.setInput('showLegend', true);
-      fixture.detectChanges();
-      expect(component.showLegend()).toBe(true);
-    });
-
-    it('should update showGrid input', () => {
-      fixture.componentRef.setInput('showGrid', true);
-      fixture.detectChanges();
-      expect(component.showGrid()).toBe(true);
-    });
+    expect(component.data()?.datasets[0].backgroundColor).toBe('#ff0000');
+    expect(component.data()?.datasets[0].borderColor).toBe('#ff0000');
   });
 });

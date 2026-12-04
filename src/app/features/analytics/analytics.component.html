@@ -26,7 +26,7 @@
 
   @if (relatedCounts()?.isPublic) {
     <div class="flex align-items-center justify-content-end">
-      <label class="date-range-label" for="date-range">
+      <label for="date-range">
         {{ 'project.analytics.charts.showAnalytics' | translate }}
       </label>
 
@@ -47,7 +47,6 @@
       <osf-line-chart
         class="chart"
         [class.xl-half-width]="IS_X_LARGE()"
-        [isLoading]="isMetricsLoading()"
         [title]="'project.analytics.charts.uniqueVisits'"
         [labels]="visitsLabels"
         [datasets]="visitsDataset"
@@ -56,7 +55,6 @@
       <osf-bar-chart
         class="chart"
         [class.xl-half-width]="IS_X_LARGE()"
-        [isLoading]="isMetricsLoading()"
         [title]="'project.analytics.charts.timeOfDayOfVisits'"
         [labels]="totalVisitsLabels"
         [datasets]="totalVisitsDataset"
@@ -66,17 +64,14 @@
       <osf-pie-chart
         class="chart"
         [class.xl-half-width]="IS_X_LARGE()"
-        [isLoading]="isMetricsLoading()"
         [title]="'project.analytics.charts.topReferrers'"
         [labels]="topReferrersLabels"
         [datasets]="topReferrersDataset"
-        [showLegend]="true"
       ></osf-pie-chart>
 
       <osf-bar-chart
         class="chart"
         [class.xl-half-width]="IS_X_LARGE()"
-        [isLoading]="isMetricsLoading()"
         [title]="'project.analytics.charts.popularPages'"
         [labels]="popularPagesLabels"
         [datasets]="popularPagesDataset"
