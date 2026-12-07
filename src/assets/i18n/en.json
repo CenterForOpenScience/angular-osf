@@ -370,6 +370,11 @@
         "description": "A robust repository for research <b>data</b> across all disciplines, hosted across multiple institutions globally. Widely recognized by journals and funders.",
         "linkText": "Go to Dataverse"
       },
+      "icpsr": {
+        "title": "ICPSR (Inter-university Consortium for Political and Social Research)",
+        "description": "A data archive for social and behavioral science research data. Provides data curation, self-publishing long-term preservation, and access services to support data sharing and reuse.",
+        "linkText": "Go to ICPSR"
+      },
       "mendeleyData": {
         "title": "Mendeley Data",
         "description": "Mendeley Data is a free cloud-based collaborative repository for <b>data storage</b>. A good option for researchers already using Mendeley or working within the Elsevier ecosystem.",
