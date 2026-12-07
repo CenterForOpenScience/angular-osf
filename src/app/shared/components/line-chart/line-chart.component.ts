@@ -3,108 +3,75 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ChartModule } from 'primeng/chart';
 
 import { isPlatformBrowser } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  inject,
-  input,
-  OnInit,
-  PLATFORM_ID,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, PLATFORM_ID, signal } from '@angular/core';
 
+import { buildCartesianChartData, ChartCssVars, readChartCssVars } from '@osf/shared/helpers/chart.helper';
 import { DatasetInput } from '@osf/shared/models/charts/dataset-input.model';
-
-import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 
 import { ChartData, ChartOptions } from 'chart.js';
 
 @Component({
   selector: 'osf-line-chart',
-  imports: [ChartModule, TranslatePipe, LoadingSpinnerComponent],
+  imports: [ChartModule, TranslatePipe],
   templateUrl: './line-chart.component.html',
   styleUrl: './line-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LineChartComponent implements OnInit {
-  isLoading = input<boolean>(false);
-  title = input<string>('');
-  labels = input<string[]>([]);
-  datasets = input<DatasetInput[]>([]);
-  showLegend = input<boolean>(false);
-  showGrid = input<boolean>(false);
+export class LineChartComponent {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly cssVars = signal<ChartCssVars | null>(null);
 
-  options = signal<ChartOptions>({});
-  data = signal<ChartData>({} as ChartData);
+  readonly title = input<string>('');
+  readonly labels = input<string[]>([]);
+  readonly datasets = input<DatasetInput[]>([]);
 
-  platformId = inject(PLATFORM_ID);
-  cd = inject(ChangeDetectorRef);
+  readonly data = computed<ChartData | null>(() => {
+    const vars = this.cssVars();
+    return vars ? buildCartesianChartData(this.labels(), this.datasets(), vars) : null;
+  });
 
-  ngOnInit() {
-    this.initChart();
-  }
-
-  initChart() {
-    if (isPlatformBrowser(this.platformId)) {
-      const documentStyle = getComputedStyle(document.documentElement);
-      const textColorSecondary = documentStyle.getPropertyValue('--dark-blue-1');
-      const surfaceBorder = documentStyle.getPropertyValue('--grey-2');
-      const defaultBackgroundColor = documentStyle.getPropertyValue('--pr-blue-1');
-      const defaultBorderColor = documentStyle.getPropertyValue('--pr-blue-1');
-
-      this.setChartData(defaultBackgroundColor, defaultBorderColor);
-      this.setChartOptions(textColorSecondary, surfaceBorder);
-
-      this.cd.markForCheck();
+  readonly options = computed<ChartOptions | null>(() => {
+    const vars = this.cssVars();
+    if (!vars) {
+      return null;
     }
-  }
 
-  private setChartData(defaultBackgroundColor: string, defaultBorderColor: string) {
-    const chartDatasets = this.datasets().map((dataset) => ({
-      label: dataset.label,
-      data: dataset.data,
-      backgroundColor: dataset.color || defaultBackgroundColor,
-      borderColor: dataset.color || defaultBorderColor,
-    }));
-
-    this.data.set({
-      labels: this.labels(),
-      datasets: chartDatasets,
-    });
-  }
-
-  private setChartOptions(textColorSecondary: string, surfaceBorder: string) {
-    this.options.set({
+    return {
       maintainAspectRatio: false,
       aspectRatio: 0.8,
       plugins: {
         legend: {
-          display: this.showLegend(),
+          display: false,
           position: 'top',
         },
       },
       scales: {
         x: {
           ticks: {
-            color: textColorSecondary,
+            color: vars.textColorSecondary,
             maxTicksLimit: 10,
           },
           grid: {
-            display: this.showGrid(),
-            color: surfaceBorder,
+            display: false,
+            color: vars.surfaceBorder,
           },
         },
         y: {
           ticks: {
-            color: textColorSecondary,
+            color: vars.textColorSecondary,
           },
           grid: {
-            display: this.showGrid(),
-            color: surfaceBorder,
+            display: false,
+            color: vars.surfaceBorder,
           },
         },
       },
-    });
+    };
+  });
+
+  constructor() {
+    if (this.isBrowser) {
+      this.cssVars.set(readChartCssVars());
+    }
   }
 }

@@ -7,7 +7,13 @@
 } @else {
   <div class="flex flex-column justify-content-center gap-2 h-full md:gap-4">
     @if (data() && options() && labels().length) {
-      <p-chart type="bar" responsive="true" [data]="data()" [options]="options()"></p-chart>
+      <p-chart
+        type="bar"
+        responsive="true"
+        [data]="data()"
+        [options]="options()"
+        [ariaLabel]="title() | translate"
+      ></p-chart>
     }
 
     @if (showExpandedSection()) {
@@ -18,14 +24,11 @@
               <p class="font-bold">{{ title() | translate }}</p>
             </p-accordion-header>
             <p-accordion-content>
-              <div class="pt-3">
+              <ul class="list-none p-0 m-0 pt-3">
                 @for (label of labels(); let i = $index; track i) {
                   <li class="flex align-items-center justify-content-between gap-3 mb-2">
                     <div class="flex align-items-center gap-2">
-                      <div
-                        class="w-1rem h-1rem"
-                        [style.background-color]="PIE_CHART_PALETTE[i % PIE_CHART_PALETTE.length]"
-                      ></div>
+                      <div class="w-1rem h-1rem" [style.background-color]="barColor()"></div>
                       <span>{{ label }}</span>
                     </div>
                     @if (datasets().length) {
@@ -33,7 +36,7 @@
                     }
                   </li>
                 }
-              </div>
+              </ul>
             </p-accordion-content>
           </p-accordion-panel>
         </p-accordion>
