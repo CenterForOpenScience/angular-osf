@@ -21,9 +21,13 @@ import { RegistrationReviewStates } from '@osf/shared/enums/registration-review-
 import { RevisionReviewStates } from '@osf/shared/enums/revision-review-states.enum';
 import { Primitive } from '@osf/shared/helpers/types.helper';
 
-import { REGISTRY_SORT_OPTIONS, SUBMITTED_SUBMISSION_REVIEW_OPTIONS } from '../../constants';
-import { RegistrySort, SubmissionReviewStatus } from '../../enums';
-import { RegistryModeration } from '../../models';
+import {
+  PENDING_SUBMISSION_REVIEW_OPTIONS,
+  REGISTRY_SORT_OPTIONS,
+  SUBMITTED_SUBMISSION_REVIEW_OPTIONS,
+} from '../../constants';
+import { RegistryModerationTab, RegistrySort, SubmissionReviewStatus } from '../../enums';
+import { RegistryModeration, SubmissionReviewOption } from '../../models';
 import {
   GetRegistrySubmissionContributors,
   GetRegistrySubmissionFunders,
@@ -51,7 +55,6 @@ import { RegistrySubmissionItemComponent } from '../registry-submission-item/reg
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegistrySubmissionsComponent implements OnInit {
-  readonly submissionReviewOptions = SUBMITTED_SUBMISSION_REVIEW_OPTIONS;
   readonly sortOptions = REGISTRY_SORT_OPTIONS;
 
   private readonly route = inject(ActivatedRoute);
@@ -60,13 +63,14 @@ export class RegistrySubmissionsComponent implements OnInit {
     this.route.parent?.params.pipe(map((params) => params['providerId'])) ?? of(undefined)
   );
 
-  readonly actions = createDispatchMap({
+  private readonly actions = createDispatchMap({
     getRegistrySubmissions: GetRegistrySubmissions,
     getRegistrySubmissionContributors: GetRegistrySubmissionContributors,
     loadMoreRegistrySubmissionContributors: LoadMoreRegistrySubmissionContributors,
     getRegistrySubmissionFunders: GetRegistrySubmissionFunders,
   });
 
+  readonly submissionReviewOptions = this.resolveReviewOptions();
   readonly submissions = select(RegistryModerationSelectors.getRegistrySubmissions);
   readonly isLoading = select(RegistryModerationSelectors.areRegistrySubmissionLoading);
   readonly totalCount = select(RegistryModerationSelectors.getRegistrySubmissionTotalCount);
@@ -83,6 +87,8 @@ export class RegistrySubmissionsComponent implements OnInit {
   }
 
   changeReviewStatus(value: SubmissionReviewStatus): void {
+    if (!value) return;
+
     this.selectedReviewOption.set(value);
     this.router.navigate([], {
       relativeTo: this.route,
@@ -96,6 +102,7 @@ export class RegistrySubmissionsComponent implements OnInit {
 
   changeSort(value: Primitive): void {
     this.selectedSortOption.set(value as RegistrySort);
+    this.resetPagination();
     this.fetchSubmissions();
   }
 
@@ -123,10 +130,6 @@ export class RegistrySubmissionsComponent implements OnInit {
     window.open(url, '_blank');
   }
 
-  loadContributors(item: RegistryModeration) {
-    this.actions.getRegistrySubmissionContributors(item.id);
-  }
-
   loadMoreContributors(item: RegistryModeration) {
     this.actions.loadMoreRegistrySubmissionContributors(item.id);
   }
@@ -136,13 +139,17 @@ export class RegistrySubmissionsComponent implements OnInit {
     this.actions.getRegistrySubmissionFunders(item.id);
   }
 
+  private resolveReviewOptions(): SubmissionReviewOption[] {
+    return this.route.snapshot.data['tab'] === RegistryModerationTab.Pending
+      ? PENDING_SUBMISSION_REVIEW_OPTIONS
+      : SUBMITTED_SUBMISSION_REVIEW_OPTIONS;
+  }
+
   private getStatusFromQueryParams() {
-    const queryParams = this.route.snapshot.queryParams;
-    const statusValues = Object.values(SubmissionReviewStatus);
+    const statusParam = this.route.snapshot.queryParams['status'];
+    const isValidStatus = this.submissionReviewOptions.some((option) => option.value === statusParam);
 
-    const statusParam = queryParams['status'];
-
-    if (statusParam && statusValues.includes(statusParam)) {
+    if (isValidStatus) {
       this.selectedReviewOption.set(statusParam);
     }
   }

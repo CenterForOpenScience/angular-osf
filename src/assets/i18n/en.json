@@ -1053,6 +1053,7 @@
     "settings": "Settings",
     "settingsMessage": "To configure your notification preferences visit your",
     "showHistory": "Show history",
+    "toggleSubmissionDetails": "Contributors and funders",
     "sortOption": {
       "newest": "Date: newest to oldest",
       "oldest": "Date: oldest to newest",

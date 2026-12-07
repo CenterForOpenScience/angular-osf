@@ -2,17 +2,15 @@ import { createDispatchMap } from '@ngxs/store';
 
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { Tab, TabList, TabPanels, Tabs } from 'primeng/tabs';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { ClearCurrentProvider } from '@core/store/provider';
 import { SelectComponent } from '@osf/shared/components/select/select.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
-import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { IS_MEDIUM } from '@osf/shared/helpers/breakpoints.tokens';
 import { Primitive } from '@osf/shared/helpers/types.helper';
 import { GetRegistryProvider } from '@osf/shared/stores/registration-provider';
@@ -22,30 +20,19 @@ import { RegistryModerationTab } from '../../enums';
 
 @Component({
   selector: 'osf-registries-moderation',
-  imports: [
-    SubHeaderComponent,
-    TabList,
-    Tabs,
-    Tab,
-    TabPanels,
-    TranslatePipe,
-    FormsModule,
-    SelectComponent,
-    RouterOutlet,
-  ],
+  imports: [SubHeaderComponent, TabList, Tabs, Tab, TabPanel, TabPanels, TranslatePipe, SelectComponent, RouterOutlet],
   templateUrl: './registries-moderation.component.html',
   styleUrl: './registries-moderation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegistriesModerationComponent implements OnInit, OnDestroy {
-  readonly resourceType = ResourceType.Registration;
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
 
   readonly tabOptions = REGISTRY_MODERATION_TABS;
   readonly isMedium = toSignal(inject(IS_MEDIUM));
 
-  actions = createDispatchMap({
+  private readonly actions = createDispatchMap({
     getProvider: GetRegistryProvider,
     clearCurrentProvider: ClearCurrentProvider,
   });
@@ -53,7 +40,7 @@ export class RegistriesModerationComponent implements OnInit, OnDestroy {
   selectedTab = RegistryModerationTab.Pending;
 
   ngOnInit(): void {
-    this.selectedTab = this.route.snapshot.firstChild?.data['tab'];
+    this.selectedTab = this.route.snapshot.firstChild?.data['tab'] ?? RegistryModerationTab.Pending;
     const id = this.route.snapshot.params['providerId'];
 
     if (!id) {
