@@ -84,7 +84,7 @@
     <div class="flex flex-column gap-2">
       <h3>{{ 'shared.tags.title' | translate }}</h3>
 
-      <osf-tags-list [tags]="resource.tags" (tagClick)="tagClicked($event)"></osf-tags-list>
+      <osf-tags-list [tags]="resource.tags" [clickable]="true" (tagClick)="tagClicked($event)"></osf-tags-list>
     </div>
 
     <div class="flex flex-column gap-2">

@@ -7,13 +7,13 @@
     <p-button
       [label]="'common.buttons.cancel' | translate"
       severity="info"
-      (click)="dialogRef.close(false)"
+      (onClick)="dialogRef.close(false)"
       [disabled]="isSubmitting()"
       class="btn-full-width"
     />
     <p-button
       [label]="'common.buttons.addToCollection' | translate"
-      (click)="handleAddToCollectionConfirm()"
+      (onClick)="handleAddToCollectionConfirm()"
       [loading]="isSubmitting()"
       class="btn-full-width"
     />

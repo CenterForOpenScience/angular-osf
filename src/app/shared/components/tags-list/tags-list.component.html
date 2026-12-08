@@ -1,11 +1,17 @@
-<div class="flex flex-wrap gap-2">
+<div class="flex flex-wrap gap-2" data-test-tags-list>
   @if (isLoading()) {
-    <p-skeleton height="1.5rem" />
+    <p-skeleton data-test-tags-list-loading height="1.5rem" />
   } @else {
     @for (tag of tags(); track tag) {
-      <p-tag class="cursor-pointer hover:bg-primary-100" [value]="tag" severity="info" (click)="onTagClick(tag)" />
+      <p-tag
+        data-test-tags-list-tag
+        [class]="clickable() ? 'cursor-pointer hover:bg-primary-100' : ''"
+        [value]="tag"
+        severity="info"
+        (click)="onTagClick(tag)"
+      />
     } @empty {
-      <p>{{ 'project.overview.metadata.noTags' | translate }}</p>
+      <p data-test-tags-list-empty>{{ emptyLabel() | translate }}</p>
     }
   }
 </div>

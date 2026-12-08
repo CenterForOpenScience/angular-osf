@@ -104,6 +104,7 @@
       <osf-tags-list
         data-test-registry-overview-metadata-tags
         [tags]="resource.tags"
+        [clickable]="true"
         (tagClick)="tagClicked($event)"
       ></osf-tags-list>
     </div>
