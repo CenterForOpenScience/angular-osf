@@ -7,7 +7,12 @@ import { inject, Injectable } from '@angular/core';
 import { handleSectionError } from '@osf/shared/helpers/state-error.handler';
 import { ResourceGuidService } from '@osf/shared/services/resource.service';
 
-import { GetResource, GetResourceDetails, GetResourceWithChildren } from './current-resource.actions';
+import {
+  GetResource,
+  GetResourceDetails,
+  GetResourceWithChildren,
+  SetRedirectResource,
+} from './current-resource.actions';
 import { CURRENT_RESOURCE_DEFAULTS, CurrentResourceStateModel } from './current-resource.model';
 
 @State<CurrentResourceStateModel>({
@@ -17,6 +22,17 @@ import { CURRENT_RESOURCE_DEFAULTS, CurrentResourceStateModel } from './current-
 @Injectable()
 export class CurrentResourceState {
   private resourceService = inject(ResourceGuidService);
+
+  @Action(SetRedirectResource)
+  setRedirectResource(ctx: StateContext<CurrentResourceStateModel>, action: SetRedirectResource) {
+    ctx.patchState({
+      currentResource: {
+        data: action.resource,
+        isLoading: false,
+        error: null,
+      },
+    });
+  }
 
   @Action(GetResource)
   getResource(ctx: StateContext<CurrentResourceStateModel>, action: GetResource) {

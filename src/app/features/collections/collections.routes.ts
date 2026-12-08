@@ -3,6 +3,7 @@ import { provideStates } from '@ngxs/store';
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
+import { providerRedirectGuard } from '@core/guards/redirect-link.guard';
 import { PAGE_NOT_FOUND_ROUTE_DATA } from '@osf/core/constants/page-not-found.constants';
 import { ConfirmLeavingGuard } from '@osf/shared/guards';
 import { ActivityLogsState } from '@osf/shared/stores/activity-logs';
@@ -37,6 +38,8 @@ export const collectionsRoutes: Routes = [
       {
         path: ':providerId/discover',
         pathMatch: 'full',
+        canActivate: [providerRedirectGuard],
+        data: { redirectProviderType: 'collection' },
         loadComponent: () =>
           import('@osf/features/collections/components/collections-discover/collections-discover.component').then(
             (mod) => mod.CollectionsDiscoverComponent

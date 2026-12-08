@@ -3,6 +3,7 @@ import { provideStates } from '@ngxs/store';
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
+import { providerRedirectGuard } from '@core/guards/redirect-link.guard';
 import { registrationModerationGuard } from '@core/guards/registration-moderation.guard';
 import { RegistriesComponent } from '@osf/features/registries/registries.component';
 import { RegistriesState } from '@osf/features/registries/store';
@@ -54,6 +55,8 @@ export const registriesRoutes: Routes = [
       },
       {
         path: ':providerId/discover',
+        canActivate: [providerRedirectGuard],
+        data: { redirectProviderType: 'registry' },
         loadComponent: () =>
           import('@osf/features/registries/pages/registries-provider-search/registries-provider-search.component').then(
             (c) => c.RegistriesProviderSearchComponent

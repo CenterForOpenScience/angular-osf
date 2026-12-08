@@ -7,6 +7,14 @@ import { isFileGuard } from '@core/guards/is-file.guard';
 import { isProjectGuard } from '@core/guards/is-project.guard';
 import { isRegistryGuard } from '@core/guards/is-registry.guard';
 import { redirectIfLoggedInGuard } from '@core/guards/redirect-if-logged-in.guard';
+import {
+  fileRedirectGuard,
+  redirectFileGuidGuard,
+  redirectGuard,
+  redirectPageProviderGuard,
+  redirectPageResourceGuard,
+  redirectResourceGuard,
+} from '@core/guards/redirect-link.guard';
 import { CONTENT_DELETED_ROUTE_DATA, PAGE_NOT_FOUND_ROUTE_DATA } from '@osf/core/constants/page-not-found.constants';
 
 import { MyPreprintsState } from './features/preprints/store/my-preprints';
@@ -118,6 +126,7 @@ export const routes: Routes = [
       },
       {
         path: 'preprints/:providerId/:id/pending-moderation',
+        canActivate: [redirectResourceGuard],
         loadComponent: () =>
           import('@osf/features/preprints/pages/preprint-pending-moderation/preprint-pending-moderation.component').then(
             (mod) => mod.PreprintPendingModerationComponent
@@ -125,6 +134,7 @@ export const routes: Routes = [
       },
       {
         path: 'preprints/:providerId/:id/download',
+        canActivate: [redirectResourceGuard],
         loadComponent: () =>
           import('@osf/features/preprints/pages/preprint-download-redirect/preprint-download-redirect.component').then(
             (c) => c.PreprintDownloadRedirectComponent
@@ -132,6 +142,7 @@ export const routes: Routes = [
       },
       {
         path: 'preprints/:providerId/:id',
+        canActivate: [redirectResourceGuard],
         loadComponent: () =>
           import('@osf/features/preprints/pages/preprint-details/preprint-details.component').then(
             (c) => c.PreprintDetailsComponent
@@ -205,7 +216,22 @@ export const routes: Routes = [
         data: CONTENT_DELETED_ROUTE_DATA,
       },
       {
+        path: 'redirect/provider/:providerType/:id',
+        canActivate: [redirectPageProviderGuard],
+        loadComponent: () =>
+          import('./core/components/redirect-page/redirect-page.component').then((mod) => mod.RedirectPageComponent),
+        data: { skipBreadcrumbs: true },
+      },
+      {
+        path: 'redirect/:id',
+        canActivate: [redirectPageResourceGuard],
+        loadComponent: () =>
+          import('./core/components/redirect-page/redirect-page.component').then((mod) => mod.RedirectPageComponent),
+        data: { skipBreadcrumbs: true },
+      },
+      {
         path: ':id/files/:fileGuid/preview',
+        canActivate: [redirectFileGuidGuard],
         loadComponent: () =>
           import('./features/files/pages/file-preview/file-preview.component').then((m) => m.FilePreviewComponent),
       },
@@ -219,32 +245,35 @@ export const routes: Routes = [
       },
       {
         path: 'project/:id/node/:nodeId/files/:provider/:fileId',
+        canActivate: [fileRedirectGuard],
         loadComponent: () =>
           import('./features/files/pages/file-redirect/file-redirect.component').then((m) => m.FileRedirectComponent),
       },
       {
         path: 'project/:id/files/:provider/:fileId',
+        canActivate: [fileRedirectGuard],
         loadComponent: () =>
           import('./features/files/pages/file-redirect/file-redirect.component').then((m) => m.FileRedirectComponent),
       },
       {
         path: ':id/files/:provider/:fileId',
+        canActivate: [fileRedirectGuard],
         loadComponent: () =>
           import('./features/files/pages/file-redirect/file-redirect.component').then((m) => m.FileRedirectComponent),
       },
       {
         path: ':id',
-        canMatch: [isFileGuard],
+        canMatch: [redirectGuard, isFileGuard],
         loadChildren: () => import('./features/files/files.routes').then((m) => m.filesRoutes),
       },
       {
         path: ':id',
-        canMatch: [isProjectGuard],
+        canMatch: [redirectGuard, isProjectGuard],
         loadChildren: () => import('./features/project/project.routes').then((m) => m.projectRoutes),
       },
       {
         path: ':id',
-        canMatch: [isRegistryGuard],
+        canMatch: [redirectGuard, isRegistryGuard],
         loadChildren: () => import('./features/registry/registry.routes').then((m) => m.registryRoutes),
       },
       {
