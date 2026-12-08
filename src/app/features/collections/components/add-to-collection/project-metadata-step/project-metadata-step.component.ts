@@ -4,7 +4,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
-import { Chip } from 'primeng/chip';
 import { DatePicker } from 'primeng/datepicker';
 import { Divider } from 'primeng/divider';
 import { Message } from 'primeng/message';
@@ -13,7 +12,6 @@ import { Step, StepItem, StepPanel } from 'primeng/stepper';
 import { Textarea } from 'primeng/textarea';
 import { Tooltip } from 'primeng/tooltip';
 
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,7 +21,6 @@ import {
   inject,
   input,
   output,
-  PLATFORM_ID,
   signal,
   untracked,
 } from '@angular/core';
@@ -35,6 +32,7 @@ import { ProjectMetadataForm } from '@osf/features/collections/models/project-me
 import { ProjectMetadataFormService } from '@osf/features/collections/services';
 import { AddToCollectionSelectors, GetCollectionLicenses } from '@osf/features/collections/store/add-to-collection';
 import { TagsInputComponent } from '@osf/shared/components/tags-input/tags-input.component';
+import { TagsListComponent } from '@osf/shared/components/tags-list/tags-list.component';
 import { TextInputComponent } from '@osf/shared/components/text-input/text-input.component';
 import { TruncatedTextComponent } from '@osf/shared/components/truncated-text/truncated-text.component';
 import { InputLimits } from '@osf/shared/constants/input-limits.const';
@@ -44,7 +42,7 @@ import { ProjectModel } from '@osf/shared/models/projects/projects.model';
 import { InterpolatePipe } from '@osf/shared/pipes/interpolate.pipe';
 import { ToastService } from '@osf/shared/services/toast.service';
 import { GetAllContributors } from '@osf/shared/stores/contributors';
-import { ClearProjects, ProjectsSelectors, UpdateProjectMetadata } from '@osf/shared/stores/projects';
+import { ProjectsSelectors, UpdateProjectMetadata } from '@osf/shared/stores/projects';
 import { CollectionsSelectors } from '@shared/stores/collections';
 
 @Component({
@@ -55,7 +53,7 @@ import { CollectionsSelectors } from '@shared/stores/collections';
     ReactiveFormsModule,
     Textarea,
     TagsInputComponent,
-    Chip,
+    TagsListComponent,
     Card,
     Message,
     DatePicker,
@@ -77,8 +75,6 @@ export class ProjectMetadataStepComponent {
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formService = inject(ProjectMetadataFormService);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   readonly currentYear = new Date();
 
@@ -98,10 +94,9 @@ export class ProjectMetadataStepComponent {
   metadataSaved = output<void>();
 
   actions = createDispatchMap({
-    updateCollectionSubmissionMetadata: UpdateProjectMetadata,
+    updateProjectMetadata: UpdateProjectMetadata,
     getAllContributors: GetAllContributors,
     getCollectionLicenses: GetCollectionLicenses,
-    clearProjects: ClearProjects,
   });
 
   readonly projectMetadataForm: FormGroup<ProjectMetadataForm> = this.formService.createForm();
@@ -200,7 +195,7 @@ export class ProjectMetadataStepComponent {
     const metadata = this.formService.buildMetadataPayload(this.projectMetadataForm, selectedProject);
 
     this.actions
-      .updateCollectionSubmissionMetadata(metadata)
+      .updateProjectMetadata(metadata)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -244,12 +239,6 @@ export class ProjectMetadataStepComponent {
 
       if (selectedProject && formValue && !this.initialProjectMetadataFormValues()) {
         this.initialProjectMetadataFormValues.set(JSON.stringify(formValue));
-      }
-    });
-
-    this.destroyRef.onDestroy(() => {
-      if (this.isBrowser) {
-        this.actions.clearProjects();
       }
     });
   }

@@ -41,7 +41,7 @@ import { HeaderStyleService } from '@osf/shared/services/header-style.service';
 import { LoaderService } from '@osf/shared/services/loader.service';
 import { ToastService } from '@osf/shared/services/toast.service';
 import { CollectionsSelectors, GetCollectionProvider } from '@osf/shared/stores/collections';
-import { ProjectsSelectors, SetSelectedProject } from '@osf/shared/stores/projects';
+import { ClearProjects, ProjectsSelectors, SetSelectedProject } from '@osf/shared/stores/projects';
 
 import { AddToCollectionSteps } from '../../enums';
 import { RemoveCollectionSubmissionPayload } from '../../models/remove-collection-submission-payload.model';
@@ -87,12 +87,9 @@ export class AddToCollectionComponent implements CanDeactivateComponent {
   private readonly loaderService = inject(LoaderService);
   private readonly brandService = inject(BrandService);
   private readonly headerStyleHelper = inject(HeaderStyleService);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  readonly selectedProjectId = toSignal<string | null>(
-    this.route.params.pipe(map((params) => params['id'])) ?? of(null)
-  );
+  readonly selectedProjectId = toSignal<string | null>(this.route.params.pipe(map((params) => params['id'])));
 
   readonly AddToCollectionSteps = AddToCollectionSteps;
 
@@ -130,6 +127,7 @@ export class AddToCollectionComponent implements CanDeactivateComponent {
   readonly actions = createDispatchMap({
     getCollectionProvider: GetCollectionProvider,
     clearAddToCollectionState: ClearAddToCollectionState,
+    clearProjects: ClearProjects,
     deleteCollectionSubmission: RemoveCollectionSubmission,
     setSelectedProject: SetSelectedProject,
     getCurrentCollectionSubmission: GetCurrentCollectionSubmission,
@@ -264,14 +262,13 @@ export class AddToCollectionComponent implements CanDeactivateComponent {
             comment: res?.comment || '',
           };
           this.loaderService.show();
-          return this.actions.deleteCollectionSubmission(removePayload);
+          return this.actions.deleteCollectionSubmission(removePayload).pipe(finalize(() => this.loaderService.hide()));
         }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => {
           this.toastService.showSuccess('collections.removeDialog.success');
-          this.loaderService.hide();
           this.allowNavigation.set(true);
           this.router.navigate([projectId, 'overview']);
         },
@@ -340,6 +337,7 @@ export class AddToCollectionComponent implements CanDeactivateComponent {
     this.destroyRef.onDestroy(() => {
       if (this.isBrowser) {
         this.actions.clearAddToCollectionState();
+        this.actions.clearProjects();
         this.allowNavigation.set(false);
 
         this.headerStyleHelper.resetToDefaults();

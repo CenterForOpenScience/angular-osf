@@ -13,11 +13,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TagsListComponent {
-  tags = input<string[]>([]);
-  isLoading = input<boolean>(false);
-  tagClick = output<string>();
+  readonly tags = input<string[]>([]);
+  readonly isLoading = input<boolean>(false);
+  readonly clickable = input<boolean>(false);
+  readonly emptyLabel = input<string>('common.labels.noTags');
+
+  readonly tagClick = output<string>();
 
   onTagClick(tag: string): void {
+    if (!this.clickable()) return;
+
     this.tagClick.emit(tag);
   }
 }

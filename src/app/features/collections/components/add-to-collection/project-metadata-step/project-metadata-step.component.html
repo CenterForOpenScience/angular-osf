@@ -7,7 +7,8 @@
   <p-step [value]="targetStepValue()" [disabled]="isDisabled()">
     <ng-template #content>
       <div class="flex flex-column gap-4 w-full">
-        <h3>{{ 'collections.addToCollection.resourceMetadata' | translate }}</h3>
+        <h2 id="project-metadata-step">{{ 'collections.addToCollection.resourceMetadata' | translate }}</h2>
+
         @if (!isDisabled() && stepperActiveValue() !== targetStepValue()) {
           <div>
             <p class="font-bold">{{ 'common.labels.title' | translate }}</p>
@@ -16,26 +17,18 @@
           <div>
             <p class="font-bold">{{ 'common.labels.description' | translate }}</p>
             <p class="mt-2">
-              {{ selectedProject()?.description || 'common.labels.noDescription' | translate }}
+              {{ selectedProject()?.description || ('common.labels.noDescription' | translate) }}
             </p>
           </div>
           <div>
             <p class="font-bold">{{ 'common.labels.license' | translate }}</p>
             <p class="mt-2">
-              {{ projectLicense()?.name || 'collections.addToCollection.noLicense' | translate }}
+              {{ projectLicense()?.name || ('common.labels.noLicense' | translate) }}
             </p>
           </div>
           <div>
             <p class="font-bold">{{ 'shared.tags.title' | translate }}</p>
-            <div class="flex mt-2 gap-2">
-              @if (projectTags().length) {
-                @for (tag of projectTags(); track tag) {
-                  <p-chip>{{ tag }}</p-chip>
-                }
-              } @else {
-                <p>{{ 'collections.addToCollection.noTags' | translate }}</p>
-              }
-            </div>
+            <osf-tags-list class="mt-2" [tags]="projectTags()" />
           </div>
           <p-button
             severity="secondary"
@@ -48,7 +41,11 @@
     </ng-template>
   </p-step>
 
-  <p-step-panel [value]="targetStepValue()" class="p-0">
+  <p-step-panel
+    [value]="targetStepValue()"
+    class="p-0"
+    [pt]="{ root: { role: 'region', 'aria-controls': null, 'aria-labelledby': 'project-metadata-step' } }"
+  >
     <ng-template class="m-0" #content>
       <p class="pt-3">{{ 'collections.addToCollection.projectMetadataMessage' | translate }}</p>
       <form [formGroup]="projectMetadataForm" class="flex flex-column gap-4 mt-4">

@@ -305,8 +305,6 @@
         "loadingPlaceholder": "Loading projects...",
         "noProjectsFound": "No projects found"
       },
-      "noLicense": "No license",
-      "noTags": "No tags",
       "projectContributors": "Project Contributors",
       "projectMetadataMessage": "Updates made in this section will update the project.",
       "projectMetadataUpdateSuccess": "Project Metadata successfully updated.",
@@ -534,6 +532,7 @@
       "noFiles": "No files selected",
       "noLicense": "No License",
       "none": "None",
+      "noTags": "No tags",
       "notApplicable": "Not Applicable",
       "optional": "Optional",
       "project": "Project",
@@ -2074,7 +2073,6 @@
         "noResourceInformation": "No resource information available",
         "noResourceType": "No resource type",
         "noSupplements": "No supplements",
-        "noTags": "No tags",
         "placeholders": {
           "edit": "Edit description here"
         },

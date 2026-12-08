@@ -1,52 +1,84 @@
+import { Store } from '@ngxs/store';
+
 import { MockComponents, MockProvider } from 'ng-mocks';
 
-import { of, Subject, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
+
+import { Mock } from 'vitest';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { UserSelectors } from '@osf/core/store/user';
 import { CedarRecordDataBinding } from '@osf/features/metadata/models';
-import { MetadataSelectors } from '@osf/features/metadata/store';
+import {
+  CreateCedarMetadataRecord,
+  GetCedarMetadataRecords,
+  MetadataSelectors,
+  UpdateCedarMetadataRecord,
+} from '@osf/features/metadata/store';
 import { LoadingSpinnerComponent } from '@osf/shared/components/loading-spinner/loading-spinner.component';
+import { CollectionSubmissionReviewState } from '@osf/shared/enums/collection-submission-review-state.enum';
+import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { BrandService } from '@osf/shared/services/brand.service';
 import { CustomDialogService } from '@osf/shared/services/custom-dialog.service';
 import { HeaderStyleService } from '@osf/shared/services/header-style.service';
 import { LoaderService } from '@osf/shared/services/loader.service';
 import { ToastService } from '@osf/shared/services/toast.service';
-import { CollectionsSelectors } from '@osf/shared/stores/collections';
-import { ProjectsSelectors } from '@osf/shared/stores/projects';
+import { CollectionsSelectors, GetCollectionProvider } from '@osf/shared/stores/collections';
+import { ClearProjects, ProjectsSelectors, SetSelectedProject } from '@osf/shared/stores/projects';
 
+import { MOCK_CEDAR_METADATA_RECORD } from '@testing/mocks/cedar-metadata-domain.mock';
+import { MOCK_COLLECTION_SUBMISSION_2 } from '@testing/mocks/collections-submissions.mock';
 import { MOCK_USER } from '@testing/mocks/data.mock';
 import { MOCK_PROJECT } from '@testing/mocks/project.mock';
 import { MOCK_PROVIDER } from '@testing/mocks/provider.mock';
 import { provideOSFCore } from '@testing/osf.testing.provider';
-import { BrandServiceMock } from '@testing/providers/brand-service.mock';
+import { BrandServiceMock, BrandServiceMockType } from '@testing/providers/brand-service.mock';
 import {
   CustomDialogServiceMockBuilder,
   CustomDialogServiceMockType,
 } from '@testing/providers/custom-dialog-provider.mock';
-import { HeaderStyleServiceMock } from '@testing/providers/header-style-service.mock';
+import { HeaderStyleServiceMock, HeaderStyleServiceMockType } from '@testing/providers/header-style-service.mock';
 import { LoaderServiceMock } from '@testing/providers/loader-service.mock';
 import { ActivatedRouteMockBuilder } from '@testing/providers/route-provider.mock';
-import { RouterMockBuilder } from '@testing/providers/router-provider.mock';
-import { mergeSignalOverrides, provideMockStore, SignalOverride } from '@testing/providers/store-provider.mock';
-import { ToastServiceMock } from '@testing/providers/toast-provider.mock';
+import { RouterMockBuilder, RouterMockType } from '@testing/providers/router-provider.mock';
+import {
+  BaseSetupOverrides,
+  mergeSignalOverrides,
+  provideMockStore,
+  SignalOverride,
+} from '@testing/providers/store-provider.mock';
+import { ToastServiceMock, ToastServiceMockType } from '@testing/providers/toast-provider.mock';
 
 import { AddToCollectionSteps } from '../../enums';
-import { AddToCollectionSelectors } from '../../store/add-to-collection';
+import {
+  AddToCollectionSelectors,
+  ClearAddToCollectionState,
+  GetCurrentCollectionSubmission,
+  RemoveCollectionSubmission,
+} from '../../store/add-to-collection';
 
+import { AddToCollectionConfirmationDialogComponent } from './add-to-collection-confirmation-dialog/add-to-collection-confirmation-dialog.component';
 import { CollectionMetadataStepComponent } from './collection-metadata-step/collection-metadata-step.component';
 import { ProjectContributorsStepComponent } from './project-contributors-step/project-contributors-step.component';
 import { ProjectMetadataStepComponent } from './project-metadata-step/project-metadata-step.component';
+import { RemoveFromCollectionDialogComponent } from './remove-from-collection-dialog/remove-from-collection-dialog.component';
 import { SelectProjectStepComponent } from './select-project-step/select-project-step.component';
 import { AddToCollectionComponent } from './add-to-collection.component';
 
-const mockCollectionProvider = MOCK_PROVIDER;
+const PROVIDER_ID = 'provider-1';
+const PROJECT_ID = MOCK_PROJECT.id;
+const MOCK_TEMPLATE = { id: MOCK_CEDAR_METADATA_RECORD.templateId };
+const MOCK_CEDAR_DATA: CedarRecordDataBinding = {
+  data: {} as CedarRecordDataBinding['data'],
+  id: MOCK_TEMPLATE.id,
+  isPublished: false,
+};
 
 const DEFAULT_SIGNALS: SignalOverride[] = [
   { selector: CollectionsSelectors.getCollectionProviderLoading, value: false },
-  { selector: CollectionsSelectors.getCollectionProvider, value: mockCollectionProvider },
+  { selector: CollectionsSelectors.getCollectionProvider, value: MOCK_PROVIDER },
   { selector: CollectionsSelectors.getRequiredMetadataTemplate, value: null },
   { selector: ProjectsSelectors.getSelectedProject, value: MOCK_PROJECT },
   { selector: UserSelectors.getCurrentUser, value: MOCK_USER },
@@ -56,90 +88,142 @@ const DEFAULT_SIGNALS: SignalOverride[] = [
   { selector: AddToCollectionSelectors.getCurrentCollectionSubmission, value: null },
 ];
 
-interface SetupOptions {
-  routeParams?: Record<string, string | null>;
-  selectorOverrides?: SignalOverride[];
-}
-
-function setup(options: SetupOptions = {}) {
-  const { routeParams = { id: null }, selectorOverrides } = options;
-
-  const mockRouter = RouterMockBuilder.create().build();
-  const mockActivatedRoute = ActivatedRouteMockBuilder.create().withParams(routeParams).build();
-  const mockCustomDialogService = CustomDialogServiceMockBuilder.create().withDefaultOpen().build();
-  const mockToastService = ToastServiceMock.simple();
-  const mockLoaderService = new LoaderServiceMock();
-  const mockBrandService = BrandServiceMock.simple();
-  const mockHeaderStyleService = HeaderStyleServiceMock.simple();
-
-  TestBed.configureTestingModule({
-    imports: [
-      AddToCollectionComponent,
-      ...MockComponents(
-        LoadingSpinnerComponent,
-        SelectProjectStepComponent,
-        ProjectMetadataStepComponent,
-        ProjectContributorsStepComponent,
-        CollectionMetadataStepComponent
-      ),
-    ],
-    providers: [
-      provideOSFCore(),
-      MockProvider(ActivatedRoute, mockActivatedRoute),
-      MockProvider(Router, mockRouter),
-      MockProvider(CustomDialogService, mockCustomDialogService),
-      MockProvider(ToastService, mockToastService),
-      MockProvider(LoaderService, mockLoaderService),
-      MockProvider(BrandService, mockBrandService),
-      MockProvider(HeaderStyleService, mockHeaderStyleService),
-      provideMockStore({
-        signals: mergeSignalOverrides(DEFAULT_SIGNALS, selectorOverrides),
-      }),
-    ],
-  });
-
-  const fixture: ComponentFixture<AddToCollectionComponent> = TestBed.createComponent(AddToCollectionComponent);
-  const component = fixture.componentInstance;
-  fixture.detectChanges();
-
-  const dialogService = TestBed.inject(CustomDialogService) as unknown as CustomDialogServiceMockType;
-
-  return {
-    component,
-    fixture,
-    mockRouter,
-    mockActivatedRoute,
-    mockCustomDialogService,
-    dialogService,
-    mockToastService,
-    mockLoaderService,
-    mockBrandService,
-    mockHeaderStyleService,
-  };
+interface SetupOverrides extends BaseSetupOverrides {
+  routeParams?: Record<string, string>;
 }
 
 describe('AddToCollectionComponent', () => {
-  it('should create', () => {
-    const { component } = setup();
-    expect(component).toBeTruthy();
-  });
+  let component: AddToCollectionComponent;
+  let fixture: ComponentFixture<AddToCollectionComponent>;
+  let store: Store;
+  let mockRouter: RouterMockType;
+  let dialogService: CustomDialogServiceMockType;
+  let mockToastService: ToastServiceMockType;
+  let mockLoaderService: LoaderServiceMock;
+  let mockBrandService: BrandServiceMockType;
+  let mockHeaderStyleService: HeaderStyleServiceMockType;
 
-  it('should initialize with default signal values', () => {
-    const { component } = setup();
+  function setup(overrides: SetupOverrides = {}) {
+    const routeParams = 'routeParams' in overrides ? overrides.routeParams! : { providerId: PROVIDER_ID };
+
+    mockRouter = RouterMockBuilder.create().build();
+    const mockActivatedRoute = ActivatedRouteMockBuilder.create().withParams(routeParams).build();
+    const dialogServiceMock = CustomDialogServiceMockBuilder.create().withDefaultOpen().build();
+    mockToastService = ToastServiceMock.simple();
+    mockLoaderService = new LoaderServiceMock();
+    mockBrandService = BrandServiceMock.simple();
+    mockHeaderStyleService = HeaderStyleServiceMock.simple();
+
+    TestBed.configureTestingModule({
+      imports: [
+        AddToCollectionComponent,
+        ...MockComponents(
+          LoadingSpinnerComponent,
+          SelectProjectStepComponent,
+          ProjectMetadataStepComponent,
+          ProjectContributorsStepComponent,
+          CollectionMetadataStepComponent
+        ),
+      ],
+      providers: [
+        provideOSFCore(),
+        MockProvider(ActivatedRoute, mockActivatedRoute),
+        MockProvider(Router, mockRouter),
+        MockProvider(CustomDialogService, dialogServiceMock),
+        MockProvider(ToastService, mockToastService),
+        MockProvider(LoaderService, mockLoaderService),
+        MockProvider(BrandService, mockBrandService),
+        MockProvider(HeaderStyleService, mockHeaderStyleService),
+        provideMockStore({
+          signals: mergeSignalOverrides(DEFAULT_SIGNALS, overrides.selectorOverrides),
+        }),
+      ],
+    });
+
+    store = TestBed.inject(Store);
+    dialogService = TestBed.inject(CustomDialogService) as unknown as CustomDialogServiceMockType;
+    fixture = TestBed.createComponent(AddToCollectionComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  it('should create and initialize default step state', () => {
+    setup();
+
+    expect(component).toBeTruthy();
     expect(component.stepperActiveValue()).toBe(AddToCollectionSteps.SelectProject);
     expect(component.projectMetadataSaved()).toBe(false);
     expect(component.projectContributorsSaved()).toBe(false);
     expect(component.collectionMetadataSaved()).toBe(false);
     expect(component.allowNavigation()).toBe(false);
+    expect(component.collectionProvider()).toEqual(MOCK_PROVIDER);
   });
 
   it('should navigate to /not-found when providerId is absent from route', () => {
-    const { mockRouter } = setup({ routeParams: {} });
+    setup({ routeParams: {} });
+
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/not-found']);
   });
 
-  it('should handle project selection', () => {
-    const { component } = setup();
+  it('should dispatch GetCollectionProvider when providerId is present', () => {
+    setup();
+
+    expect(store.dispatch).toHaveBeenCalledWith(new GetCollectionProvider(PROVIDER_ID));
+  });
+
+  it('should apply branding when collection provider has brand', () => {
+    setup();
+
+    expect(mockBrandService.applyBranding).toHaveBeenCalledWith(MOCK_PROVIDER.brand);
+    expect(mockHeaderStyleService.applyHeaderStyles).toHaveBeenCalledWith(MOCK_PROVIDER.brand.secondaryColor, '');
+  });
+
+  it('should enter edit mode effects when project id is in route', () => {
+    setup({ routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID } });
+
+    expect(component.isEditMode()).toBe(true);
+    expect(component.stepperActiveValue()).toBe(AddToCollectionSteps.ProjectMetadata);
+    expect(store.dispatch).toHaveBeenCalledWith(
+      new GetCurrentCollectionSubmission(MOCK_PROVIDER.primaryCollection.id, PROJECT_ID)
+    );
+    expect(store.dispatch).toHaveBeenCalledWith(new GetCedarMetadataRecords(PROJECT_ID, ResourceType.Project));
+  });
+
+  it('should set selected project from current submission when store project is missing', () => {
+    setup({
+      selectorOverrides: [
+        { selector: ProjectsSelectors.getSelectedProject, value: null },
+        {
+          selector: AddToCollectionSelectors.getCurrentCollectionSubmission,
+          value: {
+            submission: MOCK_COLLECTION_SUBMISSION_2,
+            project: MOCK_PROJECT,
+          },
+        },
+      ],
+    });
+
+    expect(store.dispatch).toHaveBeenCalledWith(new SetSelectedProject(MOCK_PROJECT));
+  });
+
+  it('should clear state and reset branding on destroy', () => {
+    setup();
+    (store.dispatch as Mock).mockClear();
+
+    fixture.destroy();
+
+    expect(store.dispatch).toHaveBeenCalledWith(new ClearAddToCollectionState());
+    expect(store.dispatch).toHaveBeenCalledWith(new ClearProjects());
+    expect(mockHeaderStyleService.resetToDefaults).toHaveBeenCalled();
+    expect(mockBrandService.resetBranding).toHaveBeenCalled();
+  });
+
+  it('should reset saved flags on project selection', () => {
+    setup();
+    component.projectMetadataSaved.set(true);
+    component.projectContributorsSaved.set(true);
+    component.allowNavigation.set(true);
+
     component.handleProjectSelected();
 
     expect(component.projectContributorsSaved()).toBe(false);
@@ -148,22 +232,24 @@ describe('AddToCollectionComponent', () => {
   });
 
   it('should handle step change', () => {
-    const { component } = setup();
-    const newStep = AddToCollectionSteps.ProjectMetadata;
-    component.handleChangeStep(newStep);
+    setup();
 
-    expect(component.stepperActiveValue()).toBe(newStep);
+    component.handleChangeStep(AddToCollectionSteps.ProjectMetadata);
+
+    expect(component.stepperActiveValue()).toBe(AddToCollectionSteps.ProjectMetadata);
   });
 
   it('should handle project metadata saved', () => {
-    const { component } = setup();
+    setup();
+
     component.handleProjectMetadataSaved();
 
     expect(component.projectMetadataSaved()).toBe(true);
   });
 
   it('should handle contributors saved', () => {
-    const { component } = setup();
+    setup();
+
     component.handleContributorsSaved();
 
     expect(component.stepperActiveValue()).toBe(AddToCollectionSteps.CollectionMetadata);
@@ -171,62 +257,86 @@ describe('AddToCollectionComponent', () => {
   });
 
   it('should handle cedar data saved', () => {
-    const { component } = setup();
-    const mockCedarData: CedarRecordDataBinding = {
-      data: {} as CedarRecordDataBinding['data'],
-      id: 'template-123',
-      isPublished: false,
-    };
-    component.handleCedarDataSaved(mockCedarData);
+    setup();
 
-    expect(component.pendingCedarData()).toEqual(mockCedarData);
+    component.handleCedarDataSaved(MOCK_CEDAR_DATA);
+
+    expect(component.pendingCedarData()).toEqual(MOCK_CEDAR_DATA);
     expect(component.collectionMetadataSaved()).toBe(true);
     expect(component.stepperActiveValue()).toBe(AddToCollectionSteps.Complete);
   });
 
-  it('should have actions defined', () => {
-    const { component } = setup();
-    expect(component.actions).toBeDefined();
-    expect(component.actions.getCollectionProvider).toBeDefined();
-    expect(component.actions.clearAddToCollectionState).toBeDefined();
+  it('should compute step disabled flags from saved progress', () => {
+    setup({
+      selectorOverrides: [{ selector: ProjectsSelectors.getSelectedProject, value: null }],
+    });
+
+    expect(component.isProjectMetadataDisabled()).toBe(true);
+    expect(component.isProjectContributorsDisabled()).toBe(true);
+    expect(component.isCollectionMetadataDisabled()).toBe(true);
   });
 
-  it('should reflect loading state from store', () => {
-    const { component } = setup();
-    expect(component.isProviderLoading()).toBe(false);
+  it('should enable later steps as progress is saved', () => {
+    setup();
+
+    expect(component.isProjectMetadataDisabled()).toBe(false);
+    expect(component.isProjectContributorsDisabled()).toBe(true);
+
+    component.projectMetadataSaved.set(true);
+    expect(component.isProjectContributorsDisabled()).toBe(false);
+    expect(component.isCollectionMetadataDisabled()).toBe(true);
+
+    component.projectContributorsSaved.set(true);
+    expect(component.isCollectionMetadataDisabled()).toBe(false);
   });
 
-  it('should expose collection provider from store', () => {
-    const { component } = setup();
-    expect(component.collectionProvider()).toEqual(mockCollectionProvider);
+  it('should resolve existing cedar record by required template id', () => {
+    setup({
+      selectorOverrides: [
+        { selector: CollectionsSelectors.getRequiredMetadataTemplate, value: MOCK_TEMPLATE },
+        { selector: MetadataSelectors.getCedarRecords, value: [MOCK_CEDAR_METADATA_RECORD] },
+      ],
+    });
+
+    expect(component.existingCedarRecord()).toEqual(MOCK_CEDAR_METADATA_RECORD);
   });
 
-  it('should expose selected project from store', () => {
-    const { component } = setup();
-    expect(component.selectedProject()).toEqual(MOCK_PROJECT);
-  });
+  it('should show remove button in edit mode with accepted submission', () => {
+    setup({
+      routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID },
+      selectorOverrides: [
+        {
+          selector: AddToCollectionSelectors.getCurrentCollectionSubmission,
+          value: {
+            submission: {
+              ...MOCK_COLLECTION_SUBMISSION_2,
+              reviewsState: CollectionSubmissionReviewState.Accepted,
+            },
+            project: MOCK_PROJECT,
+          },
+        },
+      ],
+    });
 
-  it('should expose current user from store', () => {
-    const { component } = setup();
-    expect(component.currentUser()).toEqual(MOCK_USER);
+    expect(component.showRemoveButton()).toBe(true);
   });
 
   it('should return true from canDeactivate when allowNavigation is true', () => {
-    const { component } = setup();
+    setup();
     component.allowNavigation.set(true);
 
     expect(component.canDeactivate()).toBe(true);
   });
 
   it('should return false from canDeactivate when there are unsaved changes', () => {
-    const { component } = setup();
+    setup();
     component.projectMetadataSaved.set(true);
 
     expect(component.canDeactivate()).toBe(false);
   });
 
   it('should return true from canDeactivate when no unsaved changes', () => {
-    const { component } = setup({
+    setup({
       selectorOverrides: [{ selector: ProjectsSelectors.getSelectedProject, value: null }],
     });
 
@@ -234,7 +344,7 @@ describe('AddToCollectionComponent', () => {
   });
 
   it('should prevent page unload when there are unsaved changes', () => {
-    const { component } = setup();
+    setup();
     component.projectMetadataSaved.set(true);
     const mockEvent = { preventDefault: vi.fn() } as unknown as BeforeUnloadEvent;
 
@@ -245,7 +355,7 @@ describe('AddToCollectionComponent', () => {
   });
 
   it('should allow page unload when allowNavigation is true', () => {
-    const { component } = setup();
+    setup();
     component.allowNavigation.set(true);
     const mockEvent = { preventDefault: vi.fn() } as unknown as BeforeUnloadEvent;
 
@@ -255,48 +365,107 @@ describe('AddToCollectionComponent', () => {
     expect(result).toBeUndefined();
   });
 
-  it('should open confirmation dialog in new submission mode with existingCedarRecord in data', () => {
-    const { component, dialogService } = setup();
+  it('should open confirmation dialog in new submission mode', () => {
+    setup();
+
     component.handleAddToCollection();
 
     expect(dialogService.open).toHaveBeenCalledWith(
-      expect.any(Function),
+      AddToCollectionConfirmationDialogComponent,
       expect.objectContaining({
         header: 'collections.addToCollection.confirmationDialogHeader',
-        data: expect.objectContaining({ existingCedarRecord: null }),
+        data: expect.objectContaining({
+          payload: {
+            collectionId: MOCK_PROVIDER.primaryCollection.id,
+            projectId: PROJECT_ID,
+            userId: MOCK_USER.id,
+          },
+          project: MOCK_PROJECT,
+          existingCedarRecord: null,
+        }),
       })
     );
   });
 
-  it('should navigate on success in edit mode', () => {
-    const { component, mockToastService, mockLoaderService, mockRouter } = setup({
-      routeParams: { id: 'project-1', providerId: 'provider-1' },
-    });
+  it('should navigate after confirmation dialog confirms in new submission mode', () => {
+    setup();
+    dialogService.open = vi.fn().mockReturnValue({ onClose: of(true) });
+    mockRouter.navigate.mockClear();
+
+    component.handleAddToCollection();
+
+    expect(component.allowNavigation()).toBe(true);
+    expect(mockRouter.navigate).toHaveBeenCalledWith([PROJECT_ID, 'overview']);
+  });
+
+  it('should navigate on success in edit mode without cedar data', () => {
+    setup({ routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID } });
+    (store.dispatch as Mock).mockClear();
+    mockRouter.navigate.mockClear();
 
     component.handleAddToCollection();
 
     expect(mockLoaderService.show).toHaveBeenCalled();
+    expect(mockLoaderService.hide).toHaveBeenCalled();
     expect(mockToastService.showSuccess).toHaveBeenCalledWith(
       'collections.addToCollection.confirmationDialogToastMessage'
     );
     expect(component.allowNavigation()).toBe(true);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['project-1', 'overview']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith([PROJECT_ID, 'overview']);
+    expect(store.dispatch).not.toHaveBeenCalledWith(expect.any(CreateCedarMetadataRecord));
+    expect(store.dispatch).not.toHaveBeenCalledWith(expect.any(UpdateCedarMetadataRecord));
+  });
+
+  it('should create cedar record in edit mode when none exists', () => {
+    setup({
+      routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID },
+      selectorOverrides: [{ selector: CollectionsSelectors.getRequiredMetadataTemplate, value: MOCK_TEMPLATE }],
+    });
+    component.handleCedarDataSaved(MOCK_CEDAR_DATA);
+    (store.dispatch as Mock).mockClear();
+    mockRouter.navigate.mockClear();
+
+    component.handleAddToCollection();
+
+    expect(store.dispatch).toHaveBeenCalledWith(
+      new CreateCedarMetadataRecord(MOCK_CEDAR_DATA, PROJECT_ID, ResourceType.Project)
+    );
+    expect(mockToastService.showSuccess).toHaveBeenCalledWith(
+      'collections.addToCollection.confirmationDialogToastMessage'
+    );
+    expect(mockRouter.navigate).toHaveBeenCalledWith([PROJECT_ID, 'overview']);
+  });
+
+  it('should update cedar record in edit mode when one exists', () => {
+    setup({
+      routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID },
+      selectorOverrides: [
+        { selector: CollectionsSelectors.getRequiredMetadataTemplate, value: MOCK_TEMPLATE },
+        { selector: MetadataSelectors.getCedarRecords, value: [MOCK_CEDAR_METADATA_RECORD] },
+      ],
+    });
+    component.handleCedarDataSaved(MOCK_CEDAR_DATA);
+    (store.dispatch as Mock).mockClear();
+
+    component.handleAddToCollection();
+
+    expect(store.dispatch).toHaveBeenCalledWith(
+      new UpdateCedarMetadataRecord(MOCK_CEDAR_DATA, MOCK_CEDAR_METADATA_RECORD.id, PROJECT_ID, ResourceType.Project)
+    );
   });
 
   it('should show error toast when saving cedar record fails in edit mode', () => {
-    const { component, mockToastService } = setup({
-      routeParams: { id: 'project-1', providerId: 'provider-1' },
-      selectorOverrides: [
-        { selector: CollectionsSelectors.getRequiredMetadataTemplate, value: { id: 'template-123' } },
-      ],
+    setup({
+      routeParams: { id: PROJECT_ID, providerId: PROVIDER_ID },
+      selectorOverrides: [{ selector: CollectionsSelectors.getRequiredMetadataTemplate, value: MOCK_TEMPLATE }],
     });
-    const mockCedarData: CedarRecordDataBinding = {
-      data: {} as CedarRecordDataBinding['data'],
-      id: 'template-123',
-      isPublished: false,
-    };
-    component.handleCedarDataSaved(mockCedarData);
-    vi.spyOn(component.actions, 'createCedarRecord').mockReturnValue(throwError(() => new Error('fail')));
+    component.handleCedarDataSaved(MOCK_CEDAR_DATA);
+    (store.dispatch as Mock).mockImplementation((action: unknown) => {
+      if (action instanceof CreateCedarMetadataRecord) {
+        return throwError(() => new Error('fail'));
+      }
+      return of(true);
+    });
 
     component.handleAddToCollection();
 
@@ -304,33 +473,76 @@ describe('AddToCollectionComponent', () => {
   });
 
   it('should not open remove dialog when selected project is missing', () => {
-    const { component, dialogService } = setup({
+    setup({
       selectorOverrides: [{ selector: ProjectsSelectors.getSelectedProject, value: null }],
     });
+    (dialogService.open as Mock).mockClear();
+
     component.handleRemoveFromCollection();
 
     expect(dialogService.open).not.toHaveBeenCalled();
   });
 
-  it('should dispatch deleteCollectionSubmission and navigate on successful removal', () => {
-    const onCloseSubject = new Subject<{ confirmed: boolean; comment?: string }>();
-    const { component, dialogService, mockToastService, mockLoaderService, mockRouter } = setup();
-
-    dialogService.open = vi.fn().mockReturnValue({ onClose: onCloseSubject.asObservable() });
-    vi.spyOn(component.actions, 'deleteCollectionSubmission').mockReturnValue(of(void 0));
+  it('should not open remove dialog when collection id is missing', () => {
+    setup({
+      selectorOverrides: [
+        {
+          selector: CollectionsSelectors.getCollectionProvider,
+          value: { ...MOCK_PROVIDER, primaryCollection: null },
+        },
+      ],
+    });
+    (dialogService.open as Mock).mockClear();
 
     component.handleRemoveFromCollection();
-    onCloseSubject.next({ confirmed: true, comment: '' });
 
+    expect(dialogService.open).not.toHaveBeenCalled();
+  });
+
+  it('should not delete when remove dialog is cancelled', () => {
+    setup();
+    dialogService.open = vi.fn().mockReturnValue({ onClose: of({ confirmed: false }) });
+    (store.dispatch as Mock).mockClear();
+
+    component.handleRemoveFromCollection();
+
+    expect(store.dispatch).not.toHaveBeenCalledWith(expect.any(RemoveCollectionSubmission));
+  });
+
+  it('should dispatch deleteCollectionSubmission and navigate on successful removal', () => {
+    setup();
+    dialogService.open = vi.fn().mockReturnValue({
+      onClose: of({ confirmed: true, comment: 'reason' }),
+    });
+    (store.dispatch as Mock).mockClear();
+    mockRouter.navigate.mockClear();
+
+    component.handleRemoveFromCollection();
+
+    expect(dialogService.open).toHaveBeenCalledWith(
+      RemoveFromCollectionDialogComponent,
+      expect.objectContaining({
+        header: 'collections.removeDialog.header',
+        data: { projectTitle: MOCK_PROJECT.title },
+      })
+    );
+    expect(store.dispatch).toHaveBeenCalledWith(
+      new RemoveCollectionSubmission({
+        projectId: PROJECT_ID,
+        collectionId: MOCK_PROVIDER.primaryCollection.id,
+        comment: 'reason',
+      })
+    );
     expect(mockLoaderService.show).toHaveBeenCalled();
     expect(mockToastService.showSuccess).toHaveBeenCalledWith('collections.removeDialog.success');
     expect(mockLoaderService.hide).toHaveBeenCalled();
     expect(component.allowNavigation()).toBe(true);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['project-1', 'overview']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith([PROJECT_ID, 'overview']);
   });
 
   it('should disable the add to collection button if isProjectReadOnly', () => {
-    const { component } = setup({ selectorOverrides: [{ selector: UserSelectors.isProjectReadOnly, value: true }] });
+    setup({ selectorOverrides: [{ selector: UserSelectors.isProjectReadOnly, value: true }] });
+
     expect(component.disabledAddButtonTooltip()).toBe('common.errorMessages.actionUnavailable');
   });
 });

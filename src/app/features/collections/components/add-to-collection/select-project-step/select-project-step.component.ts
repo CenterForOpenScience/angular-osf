@@ -6,7 +6,7 @@ import { Button } from 'primeng/button';
 import { Step, StepItem, StepPanel } from 'primeng/stepper';
 import { Tooltip } from 'primeng/tooltip';
 
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { AddToCollectionSteps } from '@osf/features/collections/enums';
 import { ProjectSelectorComponent } from '@osf/shared/components/project-selector/project-selector.component';
@@ -34,8 +34,6 @@ export class SelectProjectStepComponent {
   stepChange = output<number>();
   projectSelected = output<void>();
 
-  currentSelectedProject = signal<ProjectModel | null>(null);
-
   excludedProjectIds = computed(() => {
     const submissions = this.currentUserSubmissions();
     return submissions.map((submission) => submission.nodeId);
@@ -48,7 +46,6 @@ export class SelectProjectStepComponent {
 
   handleProjectChange(project: ProjectModel | null): void {
     if (project) {
-      this.currentSelectedProject.set(project);
       this.actions.setSelectedProject(project);
       this.projectSelected.emit();
       this.stepChange.emit(AddToCollectionSteps.ProjectMetadata);
