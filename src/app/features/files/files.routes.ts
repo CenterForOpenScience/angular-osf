@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { isFileProvider } from '@core/guards/is-file-provider.guard';
+import { redirectResourceGuard } from '@core/guards/redirect-link.guard';
 import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 
 import { FilesContainerComponent } from './pages/files-container/files-container.component';
@@ -28,7 +29,8 @@ export const filesRoutes: Routes = [
       },
       {
         path: ':fileGuid',
-        data: { canonicalPathTemplate: 'files/:fileGuid' },
+        canActivate: [redirectResourceGuard],
+        data: { canonicalPathTemplate: 'files/:fileGuid', redirectResourceParam: 'fileGuid' },
         loadComponent: () =>
           import('@osf/features/files/pages/file-detail/file-detail.component').then((c) => c.FileDetailComponent),
       },

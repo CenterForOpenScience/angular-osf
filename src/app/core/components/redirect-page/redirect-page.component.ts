@@ -1,5 +1,3 @@
-import { select } from '@ngxs/store';
-
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Button } from 'primeng/button';
@@ -7,11 +5,11 @@ import { Button } from 'primeng/button';
 import { timer } from 'rxjs';
 
 import { NgOptimizedImage } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { WINDOW } from '@core/provider/window.provider';
-import { CurrentResourceSelectors } from '@osf/shared/stores/current-resource/current-resource.selectors';
+import { RedirectLinkService } from '@core/services/redirect-link.service';
 
 @Component({
   selector: 'osf-redirect-page',
@@ -21,11 +19,12 @@ import { CurrentResourceSelectors } from '@osf/shared/stores/current-resource/cu
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RedirectPageComponent {
-  private readonly currentResource = select(CurrentResourceSelectors.getCurrentResource);
   private readonly window = inject(WINDOW);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly redirectLinkService = inject(RedirectLinkService);
+
   readonly redirectDelay = 5000;
-  readonly redirectDestination = computed(() => this.currentResource()?.redirectUrl ?? '');
+  readonly redirectDestination = signal(this.redirectLinkService.consumePageRedirectUrl() ?? '');
 
   constructor() {
     afterNextRender(() => {
@@ -33,6 +32,7 @@ export class RedirectPageComponent {
       if (!redirectUrl) {
         return;
       }
+
       timer(this.redirectDelay)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
