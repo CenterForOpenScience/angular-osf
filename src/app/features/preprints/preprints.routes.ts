@@ -2,6 +2,7 @@ import { provideStates } from '@ngxs/store';
 
 import { Routes } from '@angular/router';
 
+import { RedirectProviderType } from '@core/enums/redirect-provider-type.enum';
 import { authGuard } from '@core/guards/auth.guard';
 import { providerRedirectGuard } from '@core/guards/redirect-link.guard';
 import { ConfirmLeavingGuard } from '@osf/shared/guards';
@@ -40,7 +41,7 @@ export const preprintsRoutes: Routes = [
       {
         path: ':providerId/discover',
         canActivate: [providerRedirectGuard],
-        data: { redirectProviderType: 'preprint' },
+        data: { redirectProviderType: RedirectProviderType.Preprints },
         loadComponent: () =>
           import('@osf/features/preprints/pages/preprint-provider-discover/preprint-provider-discover.component').then(
             (c) => c.PreprintProviderDiscoverComponent
@@ -101,7 +102,7 @@ export const preprintsRoutes: Routes = [
       {
         path: ':providerId',
         canActivate: [providerRedirectGuard],
-        data: { redirectProviderType: 'preprint' },
+        data: { redirectProviderType: RedirectProviderType.Preprints },
         loadComponent: () =>
           import('@osf/features/preprints/pages/preprint-provider-overview/preprint-provider-overview.component').then(
             (c) => c.PreprintProviderOverviewComponent

@@ -3,21 +3,13 @@ import { MockProvider } from 'ng-mocks';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { WINDOW } from '@core/provider/window.provider';
-import { CurrentResource } from '@osf/shared/models/current-resource.model';
-import { CurrentResourceSelectors } from '@osf/shared/stores/current-resource/current-resource.selectors';
+import { RedirectLinkService } from '@core/services/redirect-link.service';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
-import { provideMockStore } from '@testing/providers/store-provider.mock';
 
 import { RedirectPageComponent } from './redirect-page.component';
 
-const mockResource: CurrentResource = {
-  id: 'mock-resource-id',
-  type: 'mock-resource-type',
-  redirectUrl: 'https://example.com',
-  permissions: [],
-  redirectAutomatically: false,
-};
+const REDIRECT_URL = 'https://example.com';
 
 describe('RedirectPageComponent', () => {
   let component: RedirectPageComponent;
@@ -29,7 +21,7 @@ describe('RedirectPageComponent', () => {
     vi.useRealTimers();
   });
 
-  function setup(override: Partial<CurrentResource> = {}) {
+  function setup(redirectUrl: string | null = REDIRECT_URL) {
     locationMock = { href: '' };
     historyMock = { back: vi.fn() };
 
@@ -41,14 +33,12 @@ describe('RedirectPageComponent', () => {
           location: locationMock,
           history: historyMock,
         } as unknown as Window),
-        provideMockStore({
-          signals: [
-            {
-              selector: CurrentResourceSelectors.getCurrentResource,
-              value: { ...mockResource, ...override },
-            },
-          ],
-        }),
+        {
+          provide: RedirectLinkService,
+          useValue: {
+            consumePageRedirectUrl: () => redirectUrl,
+          },
+        },
       ],
     });
 
@@ -62,25 +52,25 @@ describe('RedirectPageComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should expose redirectDestination when resource has redirect URL', () => {
-    setup();
-    expect(component.redirectDestination()).toBe(mockResource.redirectUrl);
+  it('should expose redirectDestination from cached redirect URL', () => {
+    setup(REDIRECT_URL);
+    expect(component.redirectDestination()).toBe(REDIRECT_URL);
   });
 
   it('should fall back to empty redirectDestination when redirect URL is missing', () => {
-    setup({ redirectUrl: undefined });
+    setup(null);
     expect(component.redirectDestination()).toBe('');
   });
 
   it('should render continue link and go back button', () => {
-    setup();
+    setup(REDIRECT_URL);
     const continueLink = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
-    expect(continueLink.getAttribute('href')).toBe(mockResource.redirectUrl);
+    expect(continueLink.getAttribute('href')).toBe(REDIRECT_URL);
     expect(fixture.nativeElement.querySelector('button')).toBeTruthy();
   });
 
   it('should go back in history when go back is clicked', () => {
-    setup();
+    setup(REDIRECT_URL);
     const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     button.click();
     expect(historyMock.back).toHaveBeenCalled();
@@ -88,22 +78,22 @@ describe('RedirectPageComponent', () => {
 
   it('should not redirect when redirectDestination is empty', () => {
     vi.useFakeTimers();
-    setup({ redirectUrl: undefined });
+    setup(null);
     vi.advanceTimersByTime(component.redirectDelay);
     expect(locationMock.href).toBe('');
   });
 
   it('should automatically redirect after redirectDelay', () => {
     vi.useFakeTimers();
-    setup();
+    setup(REDIRECT_URL);
     expect(locationMock.href).toBe('');
     vi.advanceTimersByTime(component.redirectDelay);
-    expect(locationMock.href).toBe(mockResource.redirectUrl);
+    expect(locationMock.href).toBe(REDIRECT_URL);
   });
 
   it('should not redirect if component is destroyed before redirectDelay', () => {
     vi.useFakeTimers();
-    setup();
+    setup(REDIRECT_URL);
     fixture.destroy();
     vi.advanceTimersByTime(component.redirectDelay);
     expect(locationMock.href).toBe('');

@@ -9,10 +9,8 @@ import { isRegistryGuard } from '@core/guards/is-registry.guard';
 import { redirectIfLoggedInGuard } from '@core/guards/redirect-if-logged-in.guard';
 import {
   fileRedirectGuard,
-  redirectFileGuidGuard,
   redirectGuard,
-  redirectPageProviderGuard,
-  redirectPageResourceGuard,
+  redirectPageGuard,
   redirectResourceGuard,
 } from '@core/guards/redirect-link.guard';
 import { CONTENT_DELETED_ROUTE_DATA, PAGE_NOT_FOUND_ROUTE_DATA } from '@osf/core/constants/page-not-found.constants';
@@ -217,21 +215,22 @@ export const routes: Routes = [
       },
       {
         path: 'redirect/provider/:providerType/:id',
-        canActivate: [redirectPageProviderGuard],
+        canActivate: [redirectPageGuard],
         loadComponent: () =>
           import('./core/components/redirect-page/redirect-page.component').then((mod) => mod.RedirectPageComponent),
         data: { skipBreadcrumbs: true },
       },
       {
         path: 'redirect/:id',
-        canActivate: [redirectPageResourceGuard],
+        canActivate: [redirectPageGuard],
         loadComponent: () =>
           import('./core/components/redirect-page/redirect-page.component').then((mod) => mod.RedirectPageComponent),
         data: { skipBreadcrumbs: true },
       },
       {
         path: ':id/files/:fileGuid/preview',
-        canActivate: [redirectFileGuidGuard],
+        canActivate: [redirectResourceGuard],
+        data: { redirectResourceParam: 'fileGuid' },
         loadComponent: () =>
           import('./features/files/pages/file-preview/file-preview.component').then((m) => m.FilePreviewComponent),
       },

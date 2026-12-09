@@ -1,11 +1,4 @@
 import { ResourceType } from '@osf/shared/enums/resource-type.enum';
-import { CurrentResource } from '@osf/shared/models/current-resource.model';
-
-export class SetRedirectResource {
-  static readonly type = '[Current Resource] Set Redirect Resource';
-
-  constructor(public resource: CurrentResource) {}
-}
 
 export class GetResource {
   static readonly type = '[ResourceType] Get Resource';
