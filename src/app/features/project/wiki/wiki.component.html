@@ -1,5 +1,5 @@
 <osf-sub-header [title]="'navigation.wiki' | translate">
-  <p-buttonGroup class="ml-auto">
+  <p-buttonGroup class="ml-auto bg-white">
     <p-button
       [label]="'common.buttons.view' | translate"
       [variant]="wikiModes().view ? undefined : 'outlined'"
@@ -22,7 +22,7 @@
   </p-buttonGroup>
 </osf-sub-header>
 
-@if (hasViewOnly()) {
+@if (hasViewOnly) {
   <div class="bg-white w-full px-5 pt-5 pb-1">
     <osf-view-only-link-message />
   </div>
@@ -31,7 +31,7 @@
 <section class="flex flex-column lg:flex-row lg:flex-wrap bg-white flex-1 h-full p-5 gap-4 w-full wiki-page">
   <osf-wiki-list
     [list]="wikiList()"
-    [resourceId]="projectId()"
+    [resourceId]="projectId() ?? ''"
     [isLoading]="isWikiListLoading()"
     [componentsList]="componentsWikiList()"
     [currentWikiId]="currentWikiId()"
@@ -64,7 +64,7 @@
       [versions]="wikiVersions()"
       [previewContent]="previewContent()"
       [versionContent]="compareVersionContent()"
-      [isLoading]="isWikiVersionLoading()"
+      [isLoading]="isCompareVersionLoading()"
       (selectVersion)="onSelectCompareVersion($event)"
     ></osf-compare-section>
   }
