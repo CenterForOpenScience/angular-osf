@@ -27,6 +27,7 @@ import {
   ClearWiki,
   CreateWiki,
   CreateWikiVersion,
+  DeleteWiki,
   GetCompareVersionContent,
   GetComponentsWikiList,
   GetWikiList,
@@ -41,7 +42,12 @@ import {
 import { provideOSFCore } from '@testing/osf.testing.provider';
 import { ActivatedRouteMockBuilder } from '@testing/providers/route-provider.mock';
 import { RouterMockBuilder, RouterMockType } from '@testing/providers/router-provider.mock';
-import { mergeSignalOverrides, provideMockStore, SignalOverride } from '@testing/providers/store-provider.mock';
+import {
+  BaseSetupOverrides,
+  mergeSignalOverrides,
+  provideMockStore,
+  SignalOverride,
+} from '@testing/providers/store-provider.mock';
 import { ToastServiceMock, ToastServiceMockType } from '@testing/providers/toast-provider.mock';
 import { ViewOnlyLinkHelperMock, ViewOnlyLinkHelperMockType } from '@testing/providers/view-only-link-helper.mock';
 
@@ -51,6 +57,7 @@ describe('WikiComponent', () => {
   let component: WikiComponent;
   let fixture: ComponentFixture<WikiComponent>;
   let store: Store;
+  let dispatchMock: Mock;
   let router: RouterMockType;
   let toastService: ToastServiceMockType;
   let queryParams$: Subject<Record<string, string>>;
@@ -74,51 +81,42 @@ describe('WikiComponent', () => {
     { selector: WikiSelectors.getWikiVersionSubmitting, value: false },
     { selector: WikiSelectors.getWikiVersionsLoading, value: false },
     { selector: WikiSelectors.getCompareVersionsLoading, value: false },
-    { selector: WikiSelectors.isWikiAnonymous, value: false },
     { selector: CurrentResourceSelectors.hasWriteAccess, value: true },
     { selector: UserSelectors.isProjectReadOnly, value: false },
   ];
 
-  function setup({
-    snapshotWikiId,
-    wikiList,
-    hasWriteAccess,
-    currentWikiId,
-    hasViewOnly = false,
-    selectorOverrides,
-  }: {
+  interface SetupOverrides extends BaseSetupOverrides {
     snapshotWikiId?: string;
-    wikiList?: WikiModel[];
-    hasWriteAccess?: boolean;
-    currentWikiId?: string;
     hasViewOnly?: boolean;
-    selectorOverrides?: SignalOverride[];
-  } = {}) {
+    platformId?: object | string;
+  }
+
+  function setup(overrides: SetupOverrides = {}) {
     queryParams$ = new Subject<Record<string, string>>();
     router = RouterMockBuilder.create().withUrl('/project/p1/wiki').build();
     toastService = ToastServiceMock.simple();
-    viewOnlyService = ViewOnlyLinkHelperMock.simple(hasViewOnly);
+    viewOnlyService = ViewOnlyLinkHelperMock.simple(overrides.hasViewOnly ?? false);
 
-    const route = ActivatedRouteMockBuilder.create()
-      .withQueryParams(snapshotWikiId ? { wiki: snapshotWikiId } : {})
-      .withParentRoute({
+    const routeBuilder = ActivatedRouteMockBuilder.create().withQueryParams(
+      overrides.snapshotWikiId ? { wiki: overrides.snapshotWikiId } : {}
+    );
+
+    if (overrides.hasParent === false) {
+      routeBuilder.withNoParent();
+    } else {
+      routeBuilder.withParentRoute({
         params: projectId$.asObservable(),
         snapshot: { params: projectId$.value } as Partial<ActivatedRoute['snapshot']>,
-      } as Partial<ActivatedRoute>)
-      .build();
+      } as Partial<ActivatedRoute>);
+    }
+
+    const route = routeBuilder.build();
     (route as Partial<ActivatedRoute>).queryParams = queryParams$.asObservable();
-    (route.snapshot as { queryParams: Record<string, unknown> }).queryParams = snapshotWikiId
-      ? { wiki: snapshotWikiId }
+    (route.snapshot as { queryParams: Record<string, unknown> }).queryParams = overrides.snapshotWikiId
+      ? { wiki: overrides.snapshotWikiId }
       : {};
 
-    const signals = mergeSignalOverrides(defaultSignals, [
-      ...(wikiList !== undefined ? [{ selector: WikiSelectors.getWikiList, value: wikiList }] : []),
-      ...(hasWriteAccess !== undefined
-        ? [{ selector: CurrentResourceSelectors.hasWriteAccess, value: hasWriteAccess }]
-        : []),
-      ...(currentWikiId !== undefined ? [{ selector: WikiSelectors.getCurrentWikiId, value: currentWikiId }] : []),
-      ...(selectorOverrides ?? []),
-    ]);
+    const signals = mergeSignalOverrides(defaultSignals, overrides.selectorOverrides);
 
     TestBed.configureTestingModule({
       imports: [
@@ -134,7 +132,7 @@ describe('WikiComponent', () => {
       ],
       providers: [
         provideOSFCore(),
-        MockProvider(PLATFORM_ID, 'browser'),
+        MockProvider(PLATFORM_ID, overrides.platformId ?? 'browser'),
         MockProvider(ActivatedRoute, route),
         MockProvider(ToastService, toastService),
         MockProvider(Router, router),
@@ -144,23 +142,17 @@ describe('WikiComponent', () => {
     });
 
     store = TestBed.inject(Store);
+    dispatchMock = store.dispatch as Mock;
     fixture = TestBed.createComponent(WikiComponent);
     component = fixture.componentInstance;
   }
 
-  it('should create', async () => {
-    setup();
-    await fixture.whenStable();
-
-    expect(component).toBeTruthy();
-  });
-
   it('should dispatch initial wiki list actions and navigate when no wiki query param', async () => {
-    setup({ snapshotWikiId: undefined, wikiList: mockWikiList });
+    setup({ snapshotWikiId: undefined });
     await fixture.whenStable();
 
-    expect(store.dispatch).toHaveBeenCalledWith(new GetWikiList(ResourceType.Project, 'p1'));
-    expect(store.dispatch).toHaveBeenCalledWith(new GetComponentsWikiList(ResourceType.Project, 'p1'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetWikiList(ResourceType.Project, 'p1'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetComponentsWikiList(ResourceType.Project, 'p1'));
     expect(router.navigate).toHaveBeenCalledWith([], {
       relativeTo: expect.anything(),
       queryParams: { wiki: 'w1' },
@@ -168,106 +160,217 @@ describe('WikiComponent', () => {
     });
   });
 
+  it('should not navigate to first wiki when wiki query param is already present', async () => {
+    setup({ snapshotWikiId: 'w1' });
+    await fixture.whenStable();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should not dispatch wiki list actions when parent route is missing', async () => {
+    setup({ hasParent: false });
+    await fixture.whenStable();
+
+    expect(dispatchMock).not.toHaveBeenCalledWith(new GetWikiList(ResourceType.Project, 'p1'));
+    expect(dispatchMock).not.toHaveBeenCalledWith(new GetComponentsWikiList(ResourceType.Project, 'p1'));
+  });
+
   it('should set current wiki and fetch versions when queryParams emit wiki id', async () => {
     setup({ snapshotWikiId: undefined });
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     queryParams$.next({ wiki: 'w2' });
     await fixture.whenStable();
 
-    expect(store.dispatch).toHaveBeenCalledWith(new SetCurrentWiki('w2'));
-    expect(store.dispatch).toHaveBeenCalledWith(new GetWikiVersions('w2'));
+    expect(dispatchMock).toHaveBeenCalledWith(new SetCurrentWiki('w2'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetWikiVersions('w2'));
   });
 
-  it('should create home wiki when list is empty and user has write access', async () => {
-    setup({ wikiList: [], hasWriteAccess: true, snapshotWikiId: undefined });
+  it('should create home wiki and navigate with empty id when list is empty and user has write access', async () => {
+    setup({
+      snapshotWikiId: undefined,
+      selectorOverrides: [
+        { selector: WikiSelectors.getWikiList, value: [] },
+        { selector: CurrentResourceSelectors.hasWriteAccess, value: true },
+      ],
+    });
     await fixture.whenStable();
 
-    expect(store.dispatch).toHaveBeenCalledWith(new CreateWiki(ResourceType.Project, 'p1', 'Home'));
+    expect(dispatchMock).toHaveBeenCalledWith(new CreateWiki(ResourceType.Project, 'p1', 'Home'));
+    expect(router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { wiki: '' },
+      queryParamsHandling: 'merge',
+    });
+  });
+
+  it('should not create home wiki when list is empty and user lacks write access', async () => {
+    setup({
+      snapshotWikiId: undefined,
+      selectorOverrides: [
+        { selector: WikiSelectors.getWikiList, value: [] },
+        { selector: CurrentResourceSelectors.hasWriteAccess, value: false },
+      ],
+    });
+    await fixture.whenStable();
+
+    expect(dispatchMock).not.toHaveBeenCalledWith(new CreateWiki(ResourceType.Project, 'p1', 'Home'));
+  });
+
+  it('should treat wiki list loading as list loading', async () => {
+    setup({
+      selectorOverrides: [{ selector: WikiSelectors.getWikiListLoading, value: true }],
+    });
+    await fixture.whenStable();
+
+    expect(component.isWikiListLoading()).toBe(true);
+  });
+
+  it('should treat components wiki list loading as list loading', async () => {
+    setup({
+      selectorOverrides: [{ selector: WikiSelectors.getComponentsWikiListLoading, value: true }],
+    });
+    await fixture.whenStable();
+
+    expect(component.isWikiListLoading()).toBe(true);
+  });
+
+  it('should treat wiki versions loading as compare loading', async () => {
+    setup({
+      selectorOverrides: [{ selector: WikiSelectors.getWikiVersionsLoading, value: true }],
+    });
+    await fixture.whenStable();
+
+    expect(component.isCompareVersionLoading()).toBe(true);
+  });
+
+  it('should treat compare content loading as compare loading', async () => {
+    setup({
+      selectorOverrides: [{ selector: WikiSelectors.getCompareVersionsLoading, value: true }],
+    });
+    await fixture.whenStable();
+
+    expect(component.isCompareVersionLoading()).toBe(true);
   });
 
   it('should expose hasViewOnly from view-only service', async () => {
     setup({ hasViewOnly: true });
     await fixture.whenStable();
 
-    expect(component.hasViewOnly()).toBe(true);
+    expect(component.hasViewOnly).toBe(true);
   });
 
   it('toggleMode should dispatch toggle action', async () => {
     setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     component.toggleMode(WikiModes.Edit);
 
-    expect(store.dispatch).toHaveBeenCalledWith(new ToggleMode(WikiModes.Edit));
+    expect(dispatchMock).toHaveBeenCalledWith(new ToggleMode(WikiModes.Edit));
   });
 
   it('updateWikiPreviewContent should dispatch update action', async () => {
     setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     component.updateWikiPreviewContent('abc');
 
-    expect(store.dispatch).toHaveBeenCalledWith(new UpdateWikiPreviewContent('abc'));
+    expect(dispatchMock).toHaveBeenCalledWith(new UpdateWikiPreviewContent('abc'));
+  });
+
+  it('onCreateWiki should navigate to current wiki', async () => {
+    setup();
+    await fixture.whenStable();
+    router.navigate.mockClear();
+
+    component.onCreateWiki();
+
+    expect(router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { wiki: 'w1' },
+      queryParamsHandling: 'merge',
+    });
+  });
+
+  it('onDeleteWiki should dispatch delete and navigate to current wiki', async () => {
+    setup();
+    await fixture.whenStable();
+    dispatchMock.mockClear();
+    router.navigate.mockClear();
+
+    component.onDeleteWiki();
+    await fixture.whenStable();
+
+    expect(dispatchMock).toHaveBeenCalledWith(new DeleteWiki('w1'));
+    expect(router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { wiki: 'w1' },
+      queryParamsHandling: 'merge',
+    });
   });
 
   it('onSaveContent should dispatch create version, show toast, and refresh versions', async () => {
-    setup({ currentWikiId: 'w1' });
+    setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     component.onSaveContent('content');
+    await fixture.whenStable();
 
-    expect(store.dispatch).toHaveBeenCalledWith(new CreateWikiVersion('w1', 'content'));
+    expect(dispatchMock).toHaveBeenCalledWith(new CreateWikiVersion('w1', 'content'));
     expect(toastService.showSuccess).toHaveBeenCalledWith('project.wiki.version.successSaved');
-    expect(store.dispatch).toHaveBeenCalledWith(new GetWikiVersions('w1'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetWikiVersions('w1'));
   });
 
   it('onSelectVersion should dispatch get version content', async () => {
-    setup({ currentWikiId: 'w1' });
+    setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     component.onSelectVersion('v1');
 
-    expect(store.dispatch).toHaveBeenCalledWith(new GetWikiVersionContent('w1', 'v1'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetWikiVersionContent('w1', 'v1'));
   });
 
   it('onSelectCompareVersion should dispatch get compare content', async () => {
-    setup({ currentWikiId: 'w1' });
+    setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     component.onSelectCompareVersion('v2');
 
-    expect(store.dispatch).toHaveBeenCalledWith(new GetCompareVersionContent('w1', 'v2'));
+    expect(dispatchMock).toHaveBeenCalledWith(new GetCompareVersionContent('w1', 'v2'));
   });
 
   it('should clear wiki on destroy in browser', async () => {
     setup();
     await fixture.whenStable();
-    (store.dispatch as Mock).mockClear();
+    dispatchMock.mockClear();
 
     fixture.destroy();
 
-    expect(store.dispatch).toHaveBeenCalledWith(new ClearWiki());
+    expect(dispatchMock).toHaveBeenCalledWith(new ClearWiki());
   });
 
-  it('should disable the wiki edit button and show tooltip when isProjectReadOnly is true', async () => {
+  it('should not clear wiki on destroy outside browser', async () => {
+    setup({ platformId: 'server' });
+    await fixture.whenStable();
+    dispatchMock.mockClear();
+
+    fixture.destroy();
+
+    expect(dispatchMock).not.toHaveBeenCalledWith(new ClearWiki());
+  });
+
+  it('should show disabled edit tooltip when isProjectReadOnly is true', async () => {
     setup({
-      hasWriteAccess: true,
       selectorOverrides: [{ selector: UserSelectors.isProjectReadOnly, value: true }],
     });
     await fixture.whenStable();
 
     expect(component.disabledEditTooltip()).toBe('common.errorMessages.actionUnavailable');
-
-    setup({ hasWriteAccess: true, selectorOverrides: [{ selector: UserSelectors.isProjectReadOnly, value: false }] });
-    await fixture.whenStable();
-
-    expect(component.disabledEditTooltip()).toBe('');
   });
 });
