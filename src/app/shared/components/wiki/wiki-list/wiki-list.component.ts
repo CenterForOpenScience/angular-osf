@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import { UserSelectors } from '@osf/core/store/user/user.selectors';
+import { StopPropagationDirective } from '@osf/shared/directives/stop-propagation.directive';
 import { WikiItemType } from '@osf/shared/enums/wiki-type.enum';
 import { WikiModel } from '@osf/shared/models/wiki/wiki.model';
 import { WikiMenuItem } from '@osf/shared/models/wiki/wiki-menu.model';
@@ -26,7 +27,7 @@ import { RenameWikiDialogComponent } from '../rename-wiki-dialog/rename-wiki-dia
 
 @Component({
   selector: 'osf-wiki-list',
-  imports: [Button, Panel, PanelMenu, Skeleton, Tooltip, TranslatePipe],
+  imports: [Button, Panel, PanelMenu, Skeleton, Tooltip, TranslatePipe, StopPropagationDirective],
   templateUrl: './wiki-list.component.html',
   styleUrl: './wiki-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,9 +100,7 @@ export class WikiListComponent {
       .open(AddWikiDialogComponent, {
         header: 'project.wiki.addNewWiki',
         width: '448px',
-        data: {
-          resourceId: this.resourceId(),
-        },
+        data: { resourceId: this.resourceId() },
       })
       .onClose.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.createWiki.emit());

@@ -33,27 +33,29 @@
             severity="contrast"
             raised
             outlined
+            [ariaLabel]="'common.accessibility.collapseNavigation' | translate"
             (onClick)="collapseNavigation()"
           />
         </div>
-        @if (canEdit() && list().length) {
-          @if (!isHomeWikiSelected()) {
-            <p-button
-              icon="fas fa-trash"
-              [label]="'common.buttons.delete' | translate"
-              [disabled]="isWikiReadonly()"
-              [pTooltip]="disabledButtonTooltip() | translate"
-              severity="danger"
-              outlined
-              (onClick)="openDeleteWikiDialog()"
-              class="mb-2 flex"
-            />
-          }
+        @if (canEdit() && list().length && !isHomeWikiSelected()) {
+          <p-button
+            icon="fas fa-trash"
+            [label]="'common.buttons.delete' | translate"
+            [disabled]="isWikiReadonly()"
+            [pTooltip]="disabledButtonTooltip() | translate"
+            severity="danger"
+            outlined
+            (onClick)="openDeleteWikiDialog()"
+            class="mb-2 flex"
+          />
         }
         <div class="flex flex-column justify-center mt-4 flex-1">
           <p-panelMenu [model]="wikiMenu()" [multiple]="true" class="w-full flex flex-1 flex-column">
             <ng-template #item let-item>
-              <div class="flex align-items-center p-2 cursor-pointer" [class.active]="item.id === currentWikiId()">
+              <div
+                class="panel-item flex align-items-center p-2 cursor-pointer"
+                [class.active]="item.id === currentWikiId()"
+              >
                 @switch (item.type) {
                   @case (wikiItemType.Folder) {
                     <i [class]="item.expanded ? 'fa-minus' : 'fa-plus'" class="fas text-xs mr-1"></i>
@@ -80,6 +82,7 @@
                           [pTooltip]="disabledButtonTooltip() | translate"
                           variant="text"
                           osfStopPropagation
+                          [ariaLabel]="'project.wiki.renameWiki' | translate"
                           (onClick)="openRenameWikiDialog(item.id, item.label)"
                         />
                       }
@@ -99,6 +102,7 @@
           raised
           outlined
           severity="contrast"
+          [ariaLabel]="'common.accessibility.expandNavigation' | translate"
           (onClick)="collapseNavigation()"
         >
           <i class="fas fa-list-ul"></i>
@@ -115,21 +119,22 @@
             raised
             outlined
             severity="success"
+            [ariaLabel]="'project.wiki.addNewWiki' | translate"
             (onClick)="openAddWikiDialog()"
           />
-          @if (list().length) {
-            @if (!isHomeWikiSelected()) {
-              <p-button
-                class="btn-icon-only"
-                icon="fas fa-trash"
-                raised
-                outlined
-                severity="danger"
-                [disabled]="isWikiReadonly()"
-                [pTooltip]="disabledButtonTooltip() | translate"
-                (onClick)="openDeleteWikiDialog()"
-              />
-            }
+
+          @if (list().length && !isHomeWikiSelected()) {
+            <p-button
+              class="btn-icon-only"
+              icon="fas fa-trash"
+              raised
+              outlined
+              severity="danger"
+              [disabled]="isWikiReadonly()"
+              [pTooltip]="disabledButtonTooltip() | translate"
+              [ariaLabel]="'project.wiki.deleteWiki' | translate"
+              (onClick)="openDeleteWikiDialog()"
+            />
           }
         </div>
       }
