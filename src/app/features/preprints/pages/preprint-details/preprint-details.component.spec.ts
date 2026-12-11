@@ -343,6 +343,54 @@ describe('PreprintDetailsComponent', () => {
     expect(helpScoutServiceMock.unsetResourceType).toHaveBeenCalled();
   });
 
+  it('should build migrated preprint url from provider domain and preprint id', () => {
+    setup({
+      selectorOverrides: [
+        {
+          selector: PreprintProvidersSelectors.getPreprintProviderDetails('osf'),
+          value: { ...mockProvider, domain: 'https://psyarxiv.com/' },
+        },
+        {
+          selector: PreprintSelectors.getPreprint,
+          value: { ...mockPreprint, id: 'b5yrk_v1', isMigrated: true },
+        },
+      ],
+    });
+
+    expect(component.migratedPreprintUrl()).toBe('https://psyarxiv.com/preprint/b5yrk/v1');
+  });
+
+  it('should return empty migrated preprint url when domain is missing', () => {
+    setup({
+      selectorOverrides: [
+        {
+          selector: PreprintProvidersSelectors.getPreprintProviderDetails('osf'),
+          value: { ...mockProvider, domain: '' },
+        },
+        {
+          selector: PreprintSelectors.getPreprint,
+          value: { ...mockPreprint, id: 'b5yrk_v1', isMigrated: true },
+        },
+      ],
+    });
+
+    expect(component.migratedPreprintUrl()).toBe('');
+  });
+
+  it('should return empty migrated preprint url when preprint is missing', () => {
+    setup({
+      selectorOverrides: [
+        {
+          selector: PreprintProvidersSelectors.getPreprintProviderDetails('osf'),
+          value: { ...mockProvider, domain: 'https://psyarxiv.com/' },
+        },
+        { selector: PreprintSelectors.getPreprint, value: null },
+      ],
+    });
+
+    expect(component.migratedPreprintUrl()).toBe('');
+  });
+
   it('should expose expected computed values for default mocks', () => {
     setup();
 
