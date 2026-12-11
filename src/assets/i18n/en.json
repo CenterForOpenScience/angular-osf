@@ -1441,7 +1441,7 @@
         "withdrawn": "Withdrawn"
       },
       "supplementalMaterials": "Supplemental Materials",
-      "migratedBanner": "This preprint was migrated off this platform.",
+      "migratedBanner": "This preprint was migrated off this platform. <a class=\"dark-blue-two-link\" href=\"{{link}}\">Click here</a> to go there.",
       "warningBanner": "OSF preprints are not peer reviewed and acceptance into OSF preprints is not an indicator of scholarly merit.",
       "withdrawDialog": {
         "justificationInputError": "Comment must be at least {{length}} characters.",

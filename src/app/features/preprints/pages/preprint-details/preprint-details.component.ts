@@ -261,6 +261,16 @@ export class PreprintDetailsComponent implements OnInit, OnDestroy {
 
   isOsfPreprint = computed(() => this.providerId() === this.defaultProvider);
 
+  migratedPreprintUrl = computed(() => {
+    const domain = this.preprintProvider()?.domain;
+    const preprintId = this.preprint()?.id;
+    if (!domain || !preprintId) {
+      return '';
+    }
+
+    return new URL(`/preprint/${preprintId.replace('_', '/')}`, domain).href;
+  });
+
   moderationStatusBannerVisible = computed(() => {
     return (
       this.moderationMode() &&
