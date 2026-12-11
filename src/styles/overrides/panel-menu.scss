@@ -84,6 +84,8 @@
 
   .wiki-list {
     .p-panelmenu {
+      --p-panelmenu-item-focus-background: var(--bg-blue-2);
+      --p-button-text-primary-hover-background: var(--white);
       flex: 1;
     }
 
