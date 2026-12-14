@@ -24,6 +24,7 @@
 
             <osf-generic-filter
               [filterOperator]="filter.operator"
+              [label]="filter.label || filter.key"
               [placeholder]="getPlaceholderKey(filter) | translate: { label: filter.label }"
               [options]="filter.options || []"
               [selectedOptions]="selectedOptions()[filter.key] || []"
