@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 
 import { RegistrationReviewStates } from '@osf/shared/enums/registration-review-states.enum';
 import { RevisionReviewStates } from '@osf/shared/enums/revision-review-states.enum';
+import { SchemaResponse } from '@osf/shared/models/registration/schema-response.model';
 
 import { MOCK_REGISTRATION_OVERVIEW_MODEL } from '@testing/mocks/registration-overview-model.mock';
 import { createMockSchemaResponse } from '@testing/mocks/schema-response.mock';
@@ -16,7 +17,7 @@ const MOCK_RESPONSES = [
   createMockSchemaResponse('response-2', RevisionReviewStates.Approved, true),
 ];
 
-function setup() {
+function setup(schemaResponses: SchemaResponse[] = MOCK_RESPONSES) {
   TestBed.configureTestingModule({
     imports: [RegistryRevisionsComponent],
     providers: [provideOSFCore(), provideRouter([])],
@@ -24,7 +25,7 @@ function setup() {
 
   const fixture = TestBed.createComponent(RegistryRevisionsComponent);
   fixture.componentRef.setInput('registry', MOCK_REGISTRY);
-  fixture.componentRef.setInput('schemaResponses', MOCK_RESPONSES);
+  fixture.componentRef.setInput('schemaResponses', schemaResponses);
   fixture.componentRef.setInput('selectedRevisionIndex', 0);
   fixture.detectChanges();
 
@@ -37,7 +38,6 @@ describe('RegistryRevisionsComponent', () => {
 
     expect(component).toBeTruthy();
     expect(component.isSubmitting()).toBe(false);
-    expect(component.isModeration()).toBe(false);
     expect(component.canEdit()).toBe(false);
   });
 
@@ -81,91 +81,39 @@ describe('RegistryRevisionsComponent', () => {
     expect(component.registryAcceptedUnapproved()).toBe(true);
   });
 
-  it('should compute unApprovedRevisionId when registryAcceptedUnapproved', () => {
-    const { fixture, component } = setup();
+  it('should label single revision as original with version 0', () => {
+    const { component } = setup([createMockSchemaResponse('single', RevisionReviewStates.Approved, true)]);
 
-    expect(component.unApprovedRevisionId()).toBeNull();
-
-    fixture.componentRef.setInput('registry', {
-      ...MOCK_REGISTRY,
-      revisionState: RevisionReviewStates.Unapproved,
-      reviewsState: RegistrationReviewStates.Accepted,
-    });
-    fixture.componentRef.setInput('schemaResponses', [
-      createMockSchemaResponse('approved-1', RevisionReviewStates.Approved, false),
-      createMockSchemaResponse('unapproved-1', RevisionReviewStates.Unapproved, false),
-    ]);
-    fixture.detectChanges();
-
-    expect(component.unApprovedRevisionId()).toBe('unapproved-1');
+    expect(component.revisions()).toEqual([{ id: 'single', label: 'registry.overview.original', version: 0 }]);
   });
 
-  it('should label single revision as original', () => {
-    const { fixture, component } = setup();
-    fixture.componentRef.setInput('schemaResponses', [
-      createMockSchemaResponse('single', RevisionReviewStates.Approved, true),
+  it('should label middle revisions as update', () => {
+    const { component } = setup([
+      createMockSchemaResponse('r-1', RevisionReviewStates.Approved, false),
+      createMockSchemaResponse('r-2', RevisionReviewStates.Approved, false),
+      createMockSchemaResponse('r-3', RevisionReviewStates.Approved, true),
     ]);
-    fixture.detectChanges();
 
-    expect(component.revisions()).toHaveLength(1);
-    expect(component.revisions()[0].label).toBe('registry.overview.original');
-  });
-
-  it('should label first as latest and last as original for multiple revisions', () => {
-    const { component } = setup();
-    const revisions = component.revisions();
-
-    expect(revisions[0].label).toBe('registry.overview.latest');
-    expect(revisions[revisions.length - 1].label).toBe('registry.overview.original');
+    expect(component.revisions()).toEqual([
+      { id: 'r-1', label: 'registry.overview.latest', version: 2 },
+      { id: 'r-2', label: 'registry.overview.update', version: 1 },
+      { id: 'r-3', label: 'registry.overview.original', version: 0 },
+    ]);
   });
 
   it('should mark correct revision as selected', () => {
-    const { fixture, component } = setup();
+    const { fixture } = setup();
+    let buttons = fixture.nativeElement.querySelectorAll('p-button');
 
-    expect(component.revisions()[0].isSelected).toBe(true);
-    expect(component.revisions()[1].isSelected).toBe(false);
+    expect(buttons[0].classList.contains('current-revision')).toBe(true);
+    expect(buttons[1].classList.contains('current-revision')).toBe(false);
 
     fixture.componentRef.setInput('selectedRevisionIndex', 1);
     fixture.detectChanges();
 
-    expect(component.revisions()[0].isSelected).toBe(false);
-    expect(component.revisions()[1].isSelected).toBe(true);
-  });
-
-  it('should show all revisions in moderation mode', () => {
-    const { fixture, component } = setup();
-    fixture.componentRef.setInput('schemaResponses', [
-      createMockSchemaResponse('r-1', RevisionReviewStates.Approved, false),
-      createMockSchemaResponse('r-2', RevisionReviewStates.Unapproved, false),
-      createMockSchemaResponse('r-3', RevisionReviewStates.Approved, true),
-    ]);
-    fixture.componentRef.setInput('isModeration', true);
-    fixture.detectChanges();
-
-    expect(component.revisions()).toHaveLength(3);
-  });
-
-  it('should filter to approved or original when not in moderation', () => {
-    const { fixture, component } = setup();
-    fixture.componentRef.setInput('schemaResponses', [
-      createMockSchemaResponse('r-1', RevisionReviewStates.Approved, false),
-      createMockSchemaResponse('r-2', RevisionReviewStates.Unapproved, false),
-      createMockSchemaResponse('r-3', RevisionReviewStates.Approved, true),
-    ]);
-    fixture.componentRef.setInput('isModeration', false);
-    fixture.detectChanges();
-
-    expect(component.revisions()).toHaveLength(2);
-  });
-
-  it('should emit openRevision on emitOpenRevision', () => {
-    const { component } = setup();
-    const spy = vi.fn();
-    component.openRevision.subscribe(spy);
-
-    component.emitOpenRevision(1);
-
-    expect(spy).toHaveBeenCalledWith(1);
+    buttons = fixture.nativeElement.querySelectorAll('p-button');
+    expect(buttons[0].classList.contains('current-revision')).toBe(false);
+    expect(buttons[1].classList.contains('current-revision')).toBe(true);
   });
 
   it('should emit updateRegistration with registry id on startUpdateRegistration', () => {

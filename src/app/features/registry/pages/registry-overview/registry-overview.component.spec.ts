@@ -173,12 +173,6 @@ describe('RegistryOverviewComponent', () => {
     expect(component.showToolbar()).toBe(false);
   });
 
-  it('should compute showToolbar as true for normal registry', () => {
-    const { component } = setup({ registry: MOCK_REGISTRATION_OVERVIEW_MODEL });
-
-    expect(component.showToolbar()).toBe(true);
-  });
-
   it('should compute canMakeDecision when in moderation mode and not archiving/withdrawn', () => {
     const { component } = setup({
       registry: MOCK_REGISTRATION_OVERVIEW_MODEL,
@@ -267,6 +261,48 @@ describe('RegistryOverviewComponent', () => {
     expect(component.revisionInProgress()?.id).toBe('rev-2');
   });
 
+  it('should filter overviewSchemaResponses to approved or original when not in moderation', () => {
+    const schemaResponses = [
+      createMockSchemaResponse('pending', RevisionReviewStates.Unapproved),
+      createMockSchemaResponse('draft', RevisionReviewStates.RevisionInProgress),
+      createMockSchemaResponse('approved', RevisionReviewStates.Approved),
+      createMockSchemaResponse('original', RevisionReviewStates.Approved, true),
+    ];
+    const { component } = setup({ registry: MOCK_REGISTRATION_OVERVIEW_MODEL, schemaResponses });
+
+    expect(component.overviewSchemaResponses().map((response) => response.id)).toEqual(['approved', 'original']);
+    expect(component.schemaResponse()?.id).toBe('approved');
+  });
+
+  it('should keep all overviewSchemaResponses in moderation mode', () => {
+    const schemaResponses = [
+      createMockSchemaResponse('pending', RevisionReviewStates.Unapproved),
+      createMockSchemaResponse('approved', RevisionReviewStates.Approved),
+      createMockSchemaResponse('original', RevisionReviewStates.Approved, true),
+    ];
+    const { component } = setup({
+      registry: MOCK_REGISTRATION_OVERVIEW_MODEL,
+      schemaResponses,
+      queryParams: { mode: 'moderator' },
+    });
+
+    expect(component.overviewSchemaResponses().map((response) => response.id)).toEqual([
+      'pending',
+      'approved',
+      'original',
+    ]);
+  });
+
+  it('should compute unApprovedRevisionId from schemaResponses', () => {
+    const schemaResponses = [
+      createMockSchemaResponse('approved', RevisionReviewStates.Approved),
+      createMockSchemaResponse('pending', RevisionReviewStates.Unapproved),
+    ];
+    const { component } = setup({ registry: MOCK_REGISTRATION_OVERVIEW_MODEL, schemaResponses });
+
+    expect(component.unApprovedRevisionId()).toBe('pending');
+  });
+
   it('should compute schemaResponse based on selectedRevisionIndex', () => {
     const schemaResponses = [
       createMockSchemaResponse('rev-1', RevisionReviewStates.Approved),
@@ -276,7 +312,7 @@ describe('RegistryOverviewComponent', () => {
 
     expect(component.schemaResponse()?.id).toBe('rev-1');
 
-    component.openRevision(1);
+    component.selectedRevisionIndex.set(1);
 
     expect(component.schemaResponse()?.id).toBe('rev-2');
   });
@@ -287,7 +323,7 @@ describe('RegistryOverviewComponent', () => {
       schemaResponses: [createMockSchemaResponse('rev-1', RevisionReviewStates.Approved)],
     });
 
-    component.openRevision(3);
+    component.selectedRevisionIndex.set(3);
 
     expect(component.schemaResponse()).toBeNull();
   });
