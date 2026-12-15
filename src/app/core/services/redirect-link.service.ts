@@ -37,7 +37,7 @@ export class RedirectLinkService {
     ]);
   }
 
-  interceptFileByLegacyId(fileId: string): Observable<GuardResult> {
+  interceptFileById(fileId: string): Observable<GuardResult> {
     return this.redirectApiService.getFileRedirectInfo(fileId).pipe(
       switchMap((redirectInfo) =>
         redirectInfo.id ? this.redirectToLanding(of(redirectInfo), ['/redirect', redirectInfo.id]) : of(true)

@@ -8,10 +8,9 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlSegment, UrlTre
 
 import { RedirectProviderType } from '@core/enums/redirect-provider-type.enum';
 import { WINDOW } from '@core/provider/window.provider';
+import { RedirectApiService } from '@core/services/redirect-api.service';
 import { RedirectLinkService } from '@core/services/redirect-link.service';
-import { RedirectProvidersService } from '@core/services/redirect-providers.service';
 import { CurrentResource } from '@osf/shared/models/current-resource.model';
-import { FilesService } from '@osf/shared/services/files.service';
 import { CurrentResourceSelectors, GetResource } from '@osf/shared/stores/current-resource';
 
 import {
@@ -52,9 +51,10 @@ describe('redirect-link guards', () => {
   let provider: Record<string, unknown> | null;
   let storeDispatch: ReturnType<typeof vi.fn>;
   let storeSelect: ReturnType<typeof vi.fn>;
+  let storeSelectSnapshot: ReturnType<typeof vi.fn>;
   let createUrlTree: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
-  let getFileGuid: ReturnType<typeof vi.fn>;
+  let getFileRedirectInfo: ReturnType<typeof vi.fn>;
   let getProviderRedirectInfo: ReturnType<typeof vi.fn>;
   let windowMock: {
     location: { href: string; replace: ReturnType<typeof vi.fn> };
@@ -80,9 +80,18 @@ describe('redirect-link guards', () => {
     storeSelect = vi.fn((selector: unknown) =>
       of(selector === CurrentResourceSelectors.getCurrentResource ? resource : provider)
     );
+    storeSelectSnapshot = vi.fn((selector: unknown) =>
+      selector === CurrentResourceSelectors.getCurrentResource ? resource : provider
+    );
     createUrlTree = vi.fn(() => redirectTree);
     navigate = vi.fn();
-    getFileGuid = vi.fn(() => of({ id: FILE_ID, guid: FILE_GUID }));
+    getFileRedirectInfo = vi.fn(() =>
+      of({
+        id: FILE_GUID,
+        redirectUrl: REDIRECT_URL,
+        redirectAutomatically: false,
+      })
+    );
     getProviderRedirectInfo = vi.fn(() => of(provider));
     windowMock = {
       location: {
@@ -97,6 +106,7 @@ describe('redirect-link guards', () => {
     const storeMock = {
       dispatch: storeDispatch,
       select: storeSelect,
+      selectSnapshot: storeSelectSnapshot,
     } as unknown as Store;
     const routerMock = {
       createUrlTree,
@@ -117,10 +127,12 @@ describe('redirect-link guards', () => {
         { provide: Router, useValue: routerMock },
         { provide: WINDOW, useValue: windowMock as unknown as Window },
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: FilesService, useValue: { getFileGuid } as unknown as FilesService },
         {
-          provide: RedirectProvidersService,
-          useValue: { getProviderRedirectInfo } as unknown as RedirectProvidersService,
+          provide: RedirectApiService,
+          useValue: {
+            getFileRedirectInfo,
+            getProviderRedirectInfo,
+          } as unknown as RedirectApiService,
         },
       ],
     });
@@ -160,7 +172,7 @@ describe('redirect-link guards', () => {
       expect(router.createUrlTree).not.toHaveBeenCalled();
     });
 
-    it('redirects automatically for a GUID resource marked redirectAutomatically', async () => {
+    it('creates a redirect landing route for a GUID resource marked redirectAutomatically', async () => {
       setup({
         resource: createResource({
           id: RESOURCE_ID,
@@ -172,8 +184,7 @@ describe('redirect-link guards', () => {
       const result = await runGuard(() => redirectGuard({} as never, createSegments(RESOURCE_ID)));
 
       expect(result).toBe(redirectTree);
-      expect(windowMock.location.href).toBe(REDIRECT_URL);
-      expect(windowMock.location.replace).toHaveBeenCalledWith(REDIRECT_URL);
+      expect(windowMock.location.replace).not.toHaveBeenCalled();
     });
 
     it('allows a GUID route when the resource ID does not match', async () => {
@@ -226,11 +237,10 @@ describe('redirect-link guards', () => {
 
       const result = await runGuard(() => redirectResourceGuard(route, {} as RouterStateSnapshot));
 
-      expect(result).toBe(false);
+      expect(result).toBe(redirectTree);
       expect(store.dispatch).toHaveBeenCalledWith(new GetResource(RESOURCE_ID));
-      expect(navigate).toHaveBeenCalledWith(['/redirect', RESOURCE_ID], {
+      expect(router.createUrlTree).toHaveBeenCalledWith(['/redirect', RESOURCE_ID], {
         queryParams: { view_only: 'token' },
-        state: { redirectUrl: REDIRECT_URL },
       });
     });
 
@@ -258,35 +268,33 @@ describe('redirect-link guards', () => {
         )
       );
 
-      expect(result).toBe(false);
+      expect(result).toBe(redirectTree);
       expect(store.dispatch).toHaveBeenCalledWith(new GetResource(FILE_GUID));
-      expect(navigate).toHaveBeenCalledWith(['/redirect', FILE_GUID], {
+      expect(router.createUrlTree).toHaveBeenCalledWith(['/redirect', FILE_GUID], {
         queryParams: { view_only: 'token' },
-        state: { redirectUrl: REDIRECT_URL },
       });
     });
   });
 
-  describe('legacy file routes', () => {
-    it('resolves a legacy file ID then redirects when its GUID has redirectUrl', async () => {
-      setup({ resource: createResource({ id: FILE_GUID, type: 'files', redirectUrl: REDIRECT_URL }) });
+  describe('file routes', () => {
+    it('resolves a file ID then creates a redirect landing route', async () => {
+      setup();
 
       const result = await runGuard(() =>
         fileRedirectGuard(createActivatedRoute({ fileId: FILE_ID }), {} as RouterStateSnapshot)
       );
 
-      expect(result).toBe(false);
-      expect(getFileGuid).toHaveBeenCalledWith(FILE_ID);
-      expect(store.dispatch).toHaveBeenCalledWith(new GetResource(FILE_GUID));
-      expect(navigate).toHaveBeenCalledWith(['/redirect', FILE_GUID], {
+      expect(result).toBe(redirectTree);
+      expect(getFileRedirectInfo).toHaveBeenCalledWith(FILE_ID);
+      expect(router.createUrlTree).toHaveBeenCalledWith(['/redirect', FILE_GUID], {
         queryParams: { view_only: 'token' },
-        state: { redirectUrl: REDIRECT_URL },
       });
+      expect(store.dispatch).not.toHaveBeenCalled();
     });
 
-    it('allows the legacy file route when no GUID is returned', async () => {
+    it('allows the file route when no GUID is returned', async () => {
       setup();
-      getFileGuid.mockReturnValueOnce(of({ id: FILE_ID, guid: null }));
+      getFileRedirectInfo.mockReturnValueOnce(of({ id: null, redirectUrl: null, redirectAutomatically: false }));
 
       const result = await runGuard(() =>
         fileRedirectGuard(createActivatedRoute({ fileId: FILE_ID }), {} as RouterStateSnapshot)
@@ -296,9 +304,9 @@ describe('redirect-link guards', () => {
       expect(store.dispatch).not.toHaveBeenCalled();
     });
 
-    it('allows the legacy file route when file lookup fails', async () => {
+    it('allows the file route when file lookup fails', async () => {
       setup();
-      getFileGuid.mockReturnValueOnce(throwError(() => new Error('request failed')));
+      getFileRedirectInfo.mockReturnValueOnce(throwError(() => new Error('request failed')));
 
       const result = await runGuard(() =>
         fileRedirectGuard(createActivatedRoute({ fileId: FILE_ID }), {} as RouterStateSnapshot)
@@ -317,11 +325,10 @@ describe('redirect-link guards', () => {
 
         const result = await runGuard(() => providerRedirectGuard(route, {} as RouterStateSnapshot));
 
-        expect(result).toBe(false);
+        expect(result).toBe(redirectTree);
         expect(getProviderRedirectInfo).toHaveBeenCalledWith(type, PROVIDER_ID);
-        expect(navigate).toHaveBeenCalledWith(['/redirect/provider', type, PROVIDER_ID], {
+        expect(router.createUrlTree).toHaveBeenCalledWith(['/redirect/provider', type, PROVIDER_ID], {
           queryParams: { view_only: 'token' },
-          state: { redirectUrl: REDIRECT_URL },
         });
       }
     );
@@ -357,9 +364,14 @@ describe('redirect-link guards', () => {
         )
       );
 
-      expect(result).toBe(false);
-      expect(windowMock.location.href).toBe(REDIRECT_URL);
-      expect(router.createUrlTree).not.toHaveBeenCalled();
+      expect(result).toBe(redirectTree);
+      expect(windowMock.location.replace).not.toHaveBeenCalled();
+      expect(router.createUrlTree).toHaveBeenCalledWith(
+        ['/redirect/provider', RedirectProviderType.Preprints, PROVIDER_ID],
+        {
+          queryParams: { view_only: 'token' },
+        }
+      );
       expect(store.dispatch).not.toHaveBeenCalled();
     });
 
@@ -408,8 +420,15 @@ describe('redirect-link guards', () => {
       }
     );
 
-    it('skips provider reload when redirect URL is already in navigation state', async () => {
-      setup({ navigationRedirectUrl: REDIRECT_URL });
+    it('skips provider reload when redirect metadata is pending from discovery', async () => {
+      setup({ provider: { id: PROVIDER_ID, redirectUrl: REDIRECT_URL, redirectAutomatically: false } });
+
+      await runGuard(() =>
+        providerRedirectGuard(
+          createActivatedRoute({ providerId: PROVIDER_ID }, { redirectProviderType: RedirectProviderType.Preprints }),
+          {} as RouterStateSnapshot
+        )
+      );
 
       const result = await runGuard(() =>
         redirectPageGuard(
@@ -419,7 +438,7 @@ describe('redirect-link guards', () => {
       );
 
       expect(result).toBe(true);
-      expect(getProviderRedirectInfo).not.toHaveBeenCalled();
+      expect(getProviderRedirectInfo).toHaveBeenCalledTimes(1);
     });
 
     it('does not load provider data for an unsupported provider type', async () => {
@@ -451,8 +470,9 @@ describe('redirect-link guards', () => {
       );
 
       expect(result).toBe(false);
+      expect(windowMock.location.replace).toHaveBeenCalledWith(REDIRECT_URL);
       expect(windowMock.location.href).toBe(REDIRECT_URL);
-      expect(store.dispatch).not.toHaveBeenCalled();
+      expect(router.createUrlTree).not.toHaveBeenCalled();
     });
 
     it('fails open if provider landing loading fails', async () => {
@@ -494,6 +514,7 @@ describe('redirect-link guards', () => {
       );
 
       expect(result).toBe(false);
+      expect(windowMock.location.replace).toHaveBeenCalledWith(REDIRECT_URL);
       expect(windowMock.location.href).toBe(REDIRECT_URL);
       expect(router.createUrlTree).not.toHaveBeenCalled();
     });

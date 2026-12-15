@@ -53,7 +53,7 @@ export const fileRedirectGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  return inject(RedirectLinkService).interceptFileByLegacyId(fileId);
+  return inject(RedirectLinkService).interceptFileById(fileId);
 };
 
 export const redirectPageGuard: CanActivateFn = (route) => {
