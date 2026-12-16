@@ -12,7 +12,9 @@ import { handleSectionError } from '@osf/shared/helpers/state-error.handler';
 import { FileModel } from '@osf/shared/models/files/file.model';
 import { FileFolderModel } from '@osf/shared/models/files/file-folder.model';
 import { FilesService } from '@osf/shared/services/files.service';
+import { LicensesService } from '@osf/shared/services/licenses.service';
 
+import { PreprintFileSource } from '../../enums';
 import { PreprintFilesService } from '../../services/preprint-files.service';
 import { PreprintLicensesService } from '../../services/preprint-licenses.service';
 import { PreprintsService } from '../../services/preprints.service';
@@ -24,6 +26,7 @@ import {
   CreateNewProject,
   CreateNewVersion,
   CreatePreprint,
+  DeletePreprintFile,
   DisconnectProject,
   FetchAvailableProjects,
   FetchLicenses,
@@ -33,7 +36,6 @@ import {
   FetchPreprintProject,
   FetchProjectFilesByLink,
   ResetPreprintStepperState,
-  ReuploadFile,
   SaveLicense,
   SetInstitutionsChanged,
   SetPreprintStepperCurrentFolder,
@@ -55,7 +57,8 @@ export class PreprintStepperState {
   private preprintsService = inject(PreprintsService);
   private preprintFilesService = inject(PreprintFilesService);
   private fileService = inject(FilesService);
-  private licensesService = inject(PreprintLicensesService);
+  private preprintLicensesService = inject(PreprintLicensesService);
+  private licensesService = inject(LicensesService);
   private preprintProjectsService = inject(PreprintsProjectsService);
 
   @Action(CreatePreprint)
@@ -108,7 +111,8 @@ export class PreprintStepperState {
     return this.preprintFilesService.getPreprintFilesLinks(state.preprint.data.id).pipe(
       tap((preprintStorage) => {
         ctx.setState(patch({ preprintFilesLinks: patch({ isLoading: false, data: preprintStorage }) }));
-      })
+      }),
+      catchError((error) => handleSectionError(ctx, 'preprintFilesLinks', error))
     );
   }
 
@@ -128,7 +132,8 @@ export class PreprintStepperState {
         const createdFileId = file.id.split('/')[1];
 
         return ctx.dispatch(new UpdatePrimaryFileRelationship(createdFileId));
-      })
+      }),
+      catchError((error) => handleSectionError(ctx, 'preprintFile', error))
     );
   }
 
@@ -155,20 +160,31 @@ export class PreprintStepperState {
     );
   }
 
-  @Action(ReuploadFile)
-  reuploadFile(ctx: StateContext<PreprintStepperStateModel>, action: ReuploadFile) {
-    const state = ctx.getState();
-    const uploadedFile = state.preprintFile.data;
-    if (!uploadedFile) return EMPTY;
-
+  @Action(DeletePreprintFile)
+  deletePreprintFile(ctx: StateContext<PreprintStepperStateModel>, action: DeletePreprintFile) {
     ctx.setState(patch({ preprintFile: patch({ isLoading: true }) }));
 
-    return this.fileService.updateFileContent(action.file, uploadedFile.links.upload).pipe(
-      switchMap(() =>
-        uploadedFile.name !== action.file.name
-          ? this.fileService.renameEntry(uploadedFile.links.upload, action.file.name, 'replace')
-          : of(null)
-      ),
+    return this.fileService.deleteEntry(action.deleteLink).pipe(
+      tap(() => {
+        const state = ctx.getState();
+        ctx.patchState({
+          preprintFile: {
+            data: null,
+            isLoading: false,
+            error: null,
+          },
+          fileSource: PreprintFileSource.None,
+          preprint: {
+            ...state.preprint,
+            data: state.preprint.data
+              ? {
+                  ...state.preprint.data,
+                  primaryFileId: null,
+                }
+              : null,
+          },
+        });
+      }),
       catchError((error) => handleSectionError(ctx, 'preprintFile', error))
     );
   }
@@ -285,7 +301,7 @@ export class PreprintStepperState {
   copyFileFromProject(ctx: StateContext<PreprintStepperStateModel>, action: CopyFileFromProject) {
     const createdPreprintId = ctx.getState().preprint.data?.id;
     if (!createdPreprintId) {
-      return;
+      return EMPTY;
     }
 
     ctx.setState(patch({ preprintFile: patch({ isLoading: true }) }));
@@ -316,9 +332,13 @@ export class PreprintStepperState {
 
   @Action(FetchLicenses)
   fetchLicenses(ctx: StateContext<PreprintStepperStateModel>, action: FetchLicenses) {
+    if (!action.licensesUrl) {
+      return EMPTY;
+    }
+
     ctx.setState(patch({ licenses: patch({ isLoading: true }) }));
 
-    return this.licensesService.getLicenses(action.providerId).pipe(
+    return this.licensesService.getLicenses(action.licensesUrl).pipe(
       tap((licenses) => {
         ctx.setState(patch({ licenses: patch({ isLoading: false, data: licenses }) }));
       }),
@@ -331,12 +351,14 @@ export class PreprintStepperState {
     const createdPreprintId = ctx.getState().preprint.data!.id;
     ctx.setState(patch({ preprint: patch({ isSubmitting: true }) }));
 
-    return this.licensesService.updatePreprintLicense(createdPreprintId, action.licenseId, action.licenseOptions).pipe(
-      tap((preprint) => {
-        ctx.setState(patch({ preprint: patch({ isSubmitting: false, data: preprint }) }));
-      }),
-      catchError((error) => handleSectionError(ctx, 'preprint', error))
-    );
+    return this.preprintLicensesService
+      .updatePreprintLicense(createdPreprintId, action.licenseId, action.licenseOptions)
+      .pipe(
+        tap((preprint) => {
+          ctx.setState(patch({ preprint: patch({ isSubmitting: false, data: preprint }) }));
+        }),
+        catchError((error) => handleSectionError(ctx, 'preprint', error))
+      );
   }
 
   @Action(DisconnectProject)
@@ -449,7 +471,11 @@ export class PreprintStepperState {
 
   @Action(SubmitPreprint)
   submitPreprint(ctx: StateContext<PreprintStepperStateModel>) {
-    const createdPreprintId = ctx.getState().preprint.data!.id;
+    const createdPreprintId = ctx.getState().preprint.data?.id;
+    if (!createdPreprintId) {
+      return EMPTY;
+    }
+
     ctx.setState(patch({ preprint: patch({ isSubmitting: true }) }));
 
     return this.preprintsService.submitPreprint(createdPreprintId).pipe(

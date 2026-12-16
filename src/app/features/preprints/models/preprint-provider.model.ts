@@ -30,6 +30,7 @@ export interface PreprintProviderDetails {
   redirectUrl?: string;
   reviewsCommentsPrivate: StringOrNull;
   reviewsCommentsAnonymous: StringOrNull;
+  licensesLink?: string;
 }
 
 export interface PreprintProviderShortInfo {

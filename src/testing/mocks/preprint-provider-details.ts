@@ -33,5 +33,6 @@ export const PREPRINT_PROVIDER_DETAILS_MOCK: PreprintProviderDetails = {
   redirectUrl: 'https://osf.io/redirect',
   reviewsCommentsPrivate: null,
   reviewsCommentsAnonymous: null,
+  licensesLink: 'https://api.osf.io/v2/providers/preprints/osf-preprints/licenses/',
   lastFetched: Date.now(),
 };

@@ -38,6 +38,7 @@ export class RegistrationProviderMapper {
       allowUpdates: response.attributes.allow_updates,
       redirectAutomatically: response.attributes.redirect_automatically,
       redirectUrl: response.links.redirect_url,
+      licensesLink: response.relationships?.licenses_acceptable?.links?.related?.href ?? '',
     };
   }
 }

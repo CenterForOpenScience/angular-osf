@@ -14,4 +14,5 @@ export interface RegistryProviderDetails {
   allowUpdates: boolean;
   redirectAutomatically: boolean;
   redirectUrl?: string;
+  licensesLink?: string;
 }

@@ -2,6 +2,21 @@
 
 We follow the CalVer (https://calver.org/) versioning scheme: YY.MINOR.MICRO.
 
+26.23.0 (2026-12-01)
+====================
+
+* Connect preprints and AVOL
+* Show "Migrated" label on preprints
+* Allow file deletion and replacement during preprint submission
+* Remove OSF Collections image/link from dashboard
+* Fix registration submission error
+* Fix unavailable licenses in registration metadata edit
+* Fix radio button selections duplicating across same-page questions
+* Fix collection submission after editing a section
+* Keep checkbox answers when editing a CEDAR record
+* Fix institutional dashboard usage count mapping
+* Fix missing space in Terms of Use text
+
 26.22.0 (2026-11-02)
 ====================
 
