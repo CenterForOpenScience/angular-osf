@@ -35,16 +35,20 @@ export class RedirectApiService {
       .pipe(map((response) => this.mapRedirect(response)));
   }
 
-  getFileRedirectInfo(id: string): Observable<RedirectInfo> {
+  getFileRedirectInfo(id: string): Observable<RedirectInfo | null> {
     const url = `${this.apiUrl}/files/${id}/`;
     const params = { 'fields[files]': 'guid,redirect_automatically' };
 
     return this.jsonApiService.get<FileResponseJsonApi>(url, params).pipe(
-      map((response) => ({
-        id: response.data.attributes.guid ?? response.data.id,
-        redirectUrl: response.data.links?.redirect_url,
-        redirectAutomatically: response.data.attributes.redirect_automatically ?? false,
-      }))
+      map(({ data }) =>
+        data.attributes.guid
+          ? {
+              id: data.attributes.guid,
+              redirectUrl: data.links?.redirect_url,
+              redirectAutomatically: data.attributes.redirect_automatically ?? false,
+            }
+          : null
+      )
     );
   }
 

@@ -4,7 +4,7 @@ import { firstValueFrom, of } from 'rxjs';
 
 import { TestBed } from '@angular/core/testing';
 
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { CurrentResourceType, ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { FileFolderModel } from '@osf/shared/models/files/file-folder.model';
 import { FileDownloadService } from '@osf/shared/services/file-download.service';

@@ -17,6 +17,7 @@ import { LoadingSpinnerComponent } from '@osf/shared/components/loading-spinner/
 import { SearchInputComponent } from '@osf/shared/components/search-input/search-input.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
 import { ViewOnlyLinkMessageComponent } from '@osf/shared/components/view-only-link-message/view-only-link-message.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
 import { FileKind } from '@osf/shared/enums/file-kind.enum';
 import { FileMenuType } from '@osf/shared/enums/file-menu-type.enum';
@@ -53,7 +54,6 @@ import { ViewOnlyLinkHelperMock, ViewOnlyLinkHelperMockType } from '@testing/pro
 import { FileBrowserInfoComponent } from '../../components/file-browser-info/file-browser-info.component';
 import { FilesSelectionActionsComponent } from '../../components/files-selection-actions/files-selection-actions.component';
 import { FilesTreeExplorerComponent } from '../../components/files-tree-explorer/files-tree-explorer.component';
-import { FileProvider } from '../../constants/file-provider.constants';
 import { MoveCopyAction } from '../../enums/move-copy-action.enum';
 import { FilesActionsService } from '../../services/files-actions.service';
 import { FilesUploadService } from '../../services/files-upload.service';

@@ -4,10 +4,10 @@ import { NEVER, of, throwError } from 'rxjs';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { FileProvider } from '@osf/features/files/constants';
 import { ProjectDownloadMenuItem } from '@osf/features/my-projects/models/project-download-menu-item.model';
 import { ProjectDownloadOption } from '@osf/features/my-projects/models/project-download-option.model';
 import { ProjectDownloadOptionsService } from '@osf/features/my-projects/services/project-download-options.service';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
 

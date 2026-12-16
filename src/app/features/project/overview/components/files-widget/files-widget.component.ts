@@ -22,7 +22,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { FileProvider } from '@osf/features/files/constants';
 import {
   FilesSelectors,
   GetConfiguredStorageAddons,
@@ -33,6 +32,7 @@ import {
 } from '@osf/features/files/store';
 import { FilesTreeComponent } from '@osf/shared/components/files-tree/files-tree.component';
 import { SelectComponent } from '@osf/shared/components/select/select.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { CurrentResourceType, ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { buildProjectPathOptions } from '@osf/shared/helpers/project-path-options.helper';
 import { mapRootFoldersToStorageLabels } from '@osf/shared/helpers/storage-addon-options.helper';

@@ -13,6 +13,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { LoadingSpinnerComponent } from '@osf/shared/components/loading-spinner/loading-spinner.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
 import { FileKind } from '@osf/shared/enums/file-kind.enum';
 import { ResourceType } from '@osf/shared/enums/resource-type.enum';
@@ -21,7 +22,6 @@ import { FileModel } from '@osf/shared/models/files/file.model';
 import { FileFolderModel } from '@osf/shared/models/files/file-folder.model';
 import { CurrentResourceSelectors, GetResourceWithChildren } from '@osf/shared/stores/current-resource';
 
-import { FileProvider } from '../../constants';
 import { MoveCopyAction } from '../../enums/move-copy-action.enum';
 import { FilesMoveCopyService } from '../../services/files-move-copy.service';
 import { FilesSelectors, GetMoveDialogFiles, SetFilesCurrentFolder, SetMoveDialogCurrentFolder } from '../../store';

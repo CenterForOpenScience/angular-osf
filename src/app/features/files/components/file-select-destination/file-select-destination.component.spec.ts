@@ -7,6 +7,7 @@ import { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SelectComponent } from '@osf/shared/components/select/select.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
 import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { UserPermissions } from '@osf/shared/enums/user-permissions.enum';
@@ -23,7 +24,6 @@ import {
   SignalOverride,
 } from '@testing/providers/store-provider.mock';
 
-import { FileProvider } from '../../constants/file-provider.constants';
 import {
   FilesSelectors,
   GetMoveDialogConfiguredStorageAddons,

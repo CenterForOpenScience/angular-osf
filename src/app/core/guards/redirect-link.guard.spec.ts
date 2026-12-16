@@ -1,17 +1,27 @@
 import { Store } from '@ngxs/store';
 
+import { MockProvider } from 'ng-mocks';
+
 import { firstValueFrom, isObservable, of, throwError } from 'rxjs';
+
+import { Mock } from 'vitest';
 
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlSegment, UrlTree } from '@angular/router';
 
 import { RedirectProviderType } from '@core/enums/redirect-provider-type.enum';
+import { RedirectInfo } from '@core/models/redirect-info.model';
 import { WINDOW } from '@core/provider/window.provider';
 import { RedirectApiService } from '@core/services/redirect-api.service';
 import { RedirectLinkService } from '@core/services/redirect-link.service';
 import { CurrentResource } from '@osf/shared/models/current-resource.model';
 import { CurrentResourceSelectors, GetResource } from '@osf/shared/stores/current-resource';
+
+import { RedirectApiServiceMock, RedirectApiServiceMockType } from '@testing/providers/redirect-api.service.mock';
+import { RouterMockBuilder, RouterMockType } from '@testing/providers/router-provider.mock';
+import { provideMockStore } from '@testing/providers/store-provider.mock';
+import { WindowMock, WindowMockType } from '@testing/providers/window.provider.mock';
 
 import {
   fileRedirectGuard,
@@ -46,99 +56,62 @@ function createActivatedRoute(params: Record<string, string>, data: Record<strin
 
 describe('redirect-link guards', () => {
   let store: Store;
-  let router: Router;
-  let resource: CurrentResource | null;
-  let provider: Record<string, unknown> | null;
-  let storeDispatch: ReturnType<typeof vi.fn>;
-  let storeSelect: ReturnType<typeof vi.fn>;
-  let storeSelectSnapshot: ReturnType<typeof vi.fn>;
-  let createUrlTree: ReturnType<typeof vi.fn>;
-  let navigate: ReturnType<typeof vi.fn>;
-  let getFileRedirectInfo: ReturnType<typeof vi.fn>;
-  let getProviderRedirectInfo: ReturnType<typeof vi.fn>;
-  let windowMock: {
-    location: { href: string; replace: ReturnType<typeof vi.fn> };
-    history: { state: Record<string, unknown> };
-  };
+  let router: RouterMockType;
+  let redirectApiService: RedirectApiServiceMockType;
+  let getFileRedirectInfo: Mock;
+  let getProviderRedirectInfo: Mock;
+  let windowMock: WindowMockType;
   const redirectTree = { redirect: true } as unknown as UrlTree;
 
   function setup(
     overrides: {
       resource?: CurrentResource | null;
-      provider?: Record<string, unknown> | null;
-      navigationRedirectUrl?: string;
+      provider?: Partial<RedirectInfo> | null;
     } = {}
   ) {
-    resource = overrides.resource ?? createResource({ id: RESOURCE_ID, redirectUrl: REDIRECT_URL });
-    provider = overrides.provider ?? {
-      id: PROVIDER_ID,
-      redirectUrl: REDIRECT_URL,
-      redirectAutomatically: false,
-    };
+    const resource = overrides.resource ?? createResource({ id: RESOURCE_ID, redirectUrl: REDIRECT_URL });
+    const provider: RedirectInfo = overrides.provider
+      ? {
+          id: PROVIDER_ID,
+          redirectAutomatically: false,
+          ...overrides.provider,
+        }
+      : {
+          id: PROVIDER_ID,
+          redirectUrl: REDIRECT_URL,
+          redirectAutomatically: false,
+        };
 
-    storeDispatch = vi.fn(() => of(true));
-    storeSelect = vi.fn((selector: unknown) =>
-      of(selector === CurrentResourceSelectors.getCurrentResource ? resource : provider)
-    );
-    storeSelectSnapshot = vi.fn((selector: unknown) =>
-      selector === CurrentResourceSelectors.getCurrentResource ? resource : provider
-    );
-    createUrlTree = vi.fn(() => redirectTree);
-    navigate = vi.fn();
-    getFileRedirectInfo = vi.fn(() =>
-      of({
+    redirectApiService = RedirectApiServiceMock.create()
+      .withFileRedirectInfo({
         id: FILE_GUID,
         redirectUrl: REDIRECT_URL,
         redirectAutomatically: false,
       })
-    );
-    getProviderRedirectInfo = vi.fn(() => of(provider));
-    windowMock = {
-      location: {
-        href: '',
-        replace: vi.fn((url: string) => {
-          windowMock.location.href = url;
-        }),
-      },
-      history: { state: {} },
-    };
-
-    const storeMock = {
-      dispatch: storeDispatch,
-      select: storeSelect,
-      selectSnapshot: storeSelectSnapshot,
-    } as unknown as Store;
-    const routerMock = {
-      createUrlTree,
-      navigate,
-      currentNavigation: vi.fn(() => ({
-        initialUrl: { queryParams: { view_only: 'token' } },
-        extras: {
-          state: overrides.navigationRedirectUrl ? { redirectUrl: overrides.navigationRedirectUrl } : undefined,
-        },
-      })),
-      lastSuccessfulNavigation: vi.fn(() => null),
-    } as unknown as Router;
+      .withProviderRedirectInfo(provider)
+      .build();
+    getFileRedirectInfo = redirectApiService.getFileRedirectInfo;
+    getProviderRedirectInfo = redirectApiService.getProviderRedirectInfo;
+    windowMock = WindowMock.simple();
+    router = RouterMockBuilder.create()
+      .withCreateUrlTree(vi.fn(() => redirectTree))
+      .withCurrentNavigationQueryParams({ view_only: 'token' })
+      .build();
 
     TestBed.configureTestingModule({
       providers: [
         RedirectLinkService,
-        { provide: Store, useValue: storeMock },
-        { provide: Router, useValue: routerMock },
-        { provide: WINDOW, useValue: windowMock as unknown as Window },
-        { provide: PLATFORM_ID, useValue: 'browser' },
-        {
-          provide: RedirectApiService,
-          useValue: {
-            getFileRedirectInfo,
-            getProviderRedirectInfo,
-          } as unknown as RedirectApiService,
-        },
+        provideMockStore({
+          selectors: [{ selector: CurrentResourceSelectors.getCurrentResource, value: resource }],
+        }),
+        MockProvider(Router, router),
+        MockProvider(WINDOW, windowMock as unknown as Window),
+        MockProvider(PLATFORM_ID, 'browser'),
+        MockProvider(RedirectApiService, redirectApiService),
       ],
     });
 
     store = TestBed.inject(Store);
-    router = TestBed.inject(Router);
   }
 
   function runGuard(guard: () => unknown): Promise<unknown> {
@@ -224,7 +197,7 @@ describe('redirect-link guards', () => {
 
     it('fails open when loading a GUID resource fails', async () => {
       setup();
-      storeDispatch.mockReturnValueOnce(throwError(() => new Error('request failed')));
+      (store.dispatch as Mock).mockReturnValueOnce(throwError(() => new Error('request failed')));
 
       const result = await runGuard(() => redirectGuard({} as never, createSegments(RESOURCE_ID)));
 
@@ -294,7 +267,7 @@ describe('redirect-link guards', () => {
 
     it('allows the file route when no GUID is returned', async () => {
       setup();
-      getFileRedirectInfo.mockReturnValueOnce(of({ id: null, redirectUrl: null, redirectAutomatically: false }));
+      getFileRedirectInfo.mockReturnValueOnce(of(null));
 
       const result = await runGuard(() =>
         fileRedirectGuard(createActivatedRoute({ fileId: FILE_ID }), {} as RouterStateSnapshot)

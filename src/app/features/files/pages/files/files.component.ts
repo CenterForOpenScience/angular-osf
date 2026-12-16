@@ -33,6 +33,7 @@ import { LoadingSpinnerComponent } from '@osf/shared/components/loading-spinner/
 import { SearchInputComponent } from '@osf/shared/components/search-input/search-input.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
 import { ViewOnlyLinkMessageComponent } from '@osf/shared/components/view-only-link-message/view-only-link-message.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { FILE_SIZE_LIMIT } from '@osf/shared/constants/files-limits.const';
 import { ALL_SORT_OPTIONS } from '@osf/shared/constants/sort-options.const';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
@@ -55,7 +56,6 @@ import { FileLabelModel } from '@shared/models/files/file-label.model';
 import { FileBrowserInfoComponent } from '../../components/file-browser-info/file-browser-info.component';
 import { FilesSelectionActionsComponent } from '../../components/files-selection-actions/files-selection-actions.component';
 import { FilesTreeExplorerComponent } from '../../components/files-tree-explorer/files-tree-explorer.component';
-import { FileProvider } from '../../constants';
 import { MoveCopyAction } from '../../enums/move-copy-action.enum';
 import { mapMenuActions } from '../../mappers/file-menu-actions.mapper';
 import { ConfirmMoveFilesOptions, DropMovePayload } from '../../models/files-actions-options.model';

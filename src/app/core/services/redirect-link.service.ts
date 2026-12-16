@@ -40,7 +40,7 @@ export class RedirectLinkService {
   interceptFileById(fileId: string): Observable<GuardResult> {
     return this.redirectApiService.getFileRedirectInfo(fileId).pipe(
       switchMap((redirectInfo) =>
-        redirectInfo.id ? this.redirectToLanding(of(redirectInfo), ['/redirect', redirectInfo.id]) : of(true)
+        redirectInfo?.id ? this.redirectToLanding(of(redirectInfo), ['/redirect', redirectInfo.id]) : of(true)
       ),
       catchError(() => of(true))
     );

@@ -9,7 +9,6 @@ import { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 
-import { FileProvider } from '@osf/features/files/constants';
 import {
   FilesSelectors,
   GetConfiguredStorageAddons,
@@ -17,6 +16,7 @@ import {
   GetRootFolders,
   SetFilesCurrentFolder,
 } from '@osf/features/files/store';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
 import { CurrentResourceType, ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { FileFolderModel } from '@osf/shared/models/files/file-folder.model';

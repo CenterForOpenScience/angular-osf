@@ -1,6 +1,6 @@
 import { CanMatchFn, Route, UrlSegment } from '@angular/router';
 
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 
 export const isFileProvider: CanMatchFn = (route: Route, segments: UrlSegment[]) => {
   const id = segments[0]?.path;

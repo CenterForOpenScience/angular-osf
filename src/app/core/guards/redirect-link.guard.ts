@@ -3,15 +3,17 @@ import { CanActivateFn, CanMatchFn, UrlSegment } from '@angular/router';
 
 import { RedirectProviderType } from '@core/enums/redirect-provider-type.enum';
 import { RedirectLinkService } from '@core/services/redirect-link.service';
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 
-function isFileDetailRoute(segments: UrlSegment[]): boolean {
-  return (
-    segments[1]?.path === 'files' &&
-    !!segments[2]?.path &&
-    segments[2].path !== 'metadata' &&
-    !Object.values(FileProvider).includes(segments[2].path as (typeof FileProvider)[keyof typeof FileProvider])
-  );
+const FILE_PROVIDERS = new Set<string>(Object.values(FileProvider));
+const REDIRECT_PROVIDER_TYPES = new Set<string>(Object.values(RedirectProviderType));
+
+function isFileDetailRoute([, section, child]: UrlSegment[]): boolean {
+  return section?.path === 'files' && !!child?.path && child.path !== 'metadata' && !FILE_PROVIDERS.has(child.path);
+}
+
+function isRedirectProviderType(type: string): type is RedirectProviderType {
+  return REDIRECT_PROVIDER_TYPES.has(type);
 }
 
 export const redirectGuard: CanMatchFn = (_route, segments) => {
@@ -58,22 +60,18 @@ export const fileRedirectGuard: CanActivateFn = (route) => {
 
 export const redirectPageGuard: CanActivateFn = (route) => {
   const id = route.paramMap.get('id');
-
   if (!id) {
     return true;
   }
 
-  const providerType = route.paramMap.get('providerType') as RedirectProviderType | null | undefined;
+  const providerType = route.paramMap.get('providerType');
   const redirectLinkService = inject(RedirectLinkService);
 
   if (!providerType) {
     return redirectLinkService.prepareResourceLanding(id);
   }
 
-  const isProviderType =
-    !!providerType && Object.values(RedirectProviderType).includes(providerType as RedirectProviderType);
-
-  if (!isProviderType) {
+  if (!isRedirectProviderType(providerType)) {
     return true;
   }
 

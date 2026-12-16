@@ -2,7 +2,7 @@ import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 import { inject, Injectable } from '@angular/core';
 
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { CurrentResourceType, ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { getConfiguredStorageAddonDisplayName } from '@osf/shared/helpers/storage-addon-options.helper';
 import { ConfiguredAddonModel } from '@osf/shared/models/addons/configured-addon.model';
