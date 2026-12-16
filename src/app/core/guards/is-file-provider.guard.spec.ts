@@ -1,6 +1,6 @@
 import { ParamMap, UrlSegment } from '@angular/router';
 
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 
 import { isFileProvider } from './is-file-provider.guard';
 

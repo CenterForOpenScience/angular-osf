@@ -1,4 +1,4 @@
-import { FileProvider } from '@osf/features/files/constants';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { ConfiguredAddonModel } from '@shared/models/addons/configured-addon.model';
 import { FileFolderModel } from '@shared/models/files/file-folder.model';
 import { FileLabelModel } from '@shared/models/files/file-label.model';

@@ -3,11 +3,11 @@ import { MockComponents, MockProvider } from 'ng-mocks';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { FileProvider } from '@osf/features/files/constants';
 import { FileMenuComponent } from '@osf/shared/components/file-menu/file-menu.component';
 import { FilesDropZoneComponent } from '@osf/shared/components/files-drop-zone/files-drop-zone.component';
 import { FilesTreeRowComponent } from '@osf/shared/components/files-tree-row/files-tree-row.component';
 import { LoadingSpinnerComponent } from '@osf/shared/components/loading-spinner/loading-spinner.component';
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { FileKind } from '@osf/shared/enums/file-kind.enum';
 import { FileMenuType } from '@osf/shared/enums/file-menu-type.enum';
 import { CurrentResourceType } from '@osf/shared/enums/resource-type.enum';

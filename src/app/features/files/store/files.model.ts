@@ -1,3 +1,4 @@
+import { FileProvider } from '@osf/shared/constants/file-provider.constants';
 import { SupportedFeature } from '@osf/shared/enums/addon-supported-features.enum';
 import { ConfiguredAddonModel } from '@osf/shared/models/addons/configured-addon.model';
 import { ContributorModel } from '@osf/shared/models/contributors/contributor.model';
@@ -7,7 +8,6 @@ import { ResourceMetadata } from '@osf/shared/models/resource-metadata.model';
 import { AsyncStateModel } from '@osf/shared/models/store/async-state.model';
 import { AsyncStateWithTotalCount } from '@osf/shared/models/store/async-state-with-total-count.model';
 
-import { FileProvider } from '../constants';
 import { OsfFileCustomMetadata } from '../models/file-custom-metadata.model';
 import { OsfFileRevision } from '../models/file-revisions.model';
 
