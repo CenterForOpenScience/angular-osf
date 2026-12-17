@@ -61,9 +61,9 @@ export class ProjectContributorsStepComponent {
   private readonly router = inject(Router);
 
   readonly currentUser = select(UserSelectors.getCurrentUser);
+  readonly selectedProject = select(ProjectsSelectors.getSelectedProject);
   readonly isContributorsLoading = select(ContributorsSelectors.isContributorsLoading);
   readonly contributorsTotalCount = select(ContributorsSelectors.getContributorsTotalCount);
-  readonly selectedProject = select(ProjectsSelectors.getSelectedProject);
   readonly isLoadingMore = select(ContributorsSelectors.isContributorsLoadingMore);
   readonly hasMoreContributors = select(ContributorsSelectors.hasMoreContributors);
   readonly pageSize = select(ContributorsSelectors.getContributorsPageSize);
@@ -84,7 +84,6 @@ export class ProjectContributorsStepComponent {
   targetStepValue = input.required<number>();
   isDisabled = input.required<boolean>();
   isProjectMetadataSaved = input<boolean>(false);
-  projectId = input<string | undefined>();
 
   stepChange = output<number>();
   contributorsSaved = output<void>();
@@ -131,10 +130,6 @@ export class ProjectContributorsStepComponent {
     });
   }
 
-  handleAddContributor() {
-    this.openAddContributorDialog();
-  }
-
   handleSaveContributors() {
     if (this.hasContributorsChanged()) {
       const updatedContributors = findChangedItems(this.initialContributors(), this.projectContributors(), 'id');
@@ -161,10 +156,10 @@ export class ProjectContributorsStepComponent {
   }
 
   loadMoreContributors(): void {
-    this.actions.loadMoreContributors(this.projectId(), ResourceType.Project);
+    this.actions.loadMoreContributors(this.selectedProject()?.id, ResourceType.Project);
   }
 
-  private openAddContributorDialog() {
+  openAddContributorDialog() {
     this.customDialogService
       .open(AddContributorDialogComponent, {
         header: 'project.contributors.addDialog.addRegisteredContributor',
@@ -204,9 +199,12 @@ export class ProjectContributorsStepComponent {
         } else {
           const params = { name: res.data[0].fullName };
 
-          this.actions.bulkAddContributors(this.selectedProject()?.id, ResourceType.Project, res.data).subscribe({
-            next: () => this.toastService.showSuccess('project.contributors.toastMessages.addSuccessMessage', params),
-          });
+          this.actions
+            .bulkAddContributors(this.selectedProject()?.id, ResourceType.Project, res.data)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => this.toastService.showSuccess('project.contributors.toastMessages.addSuccessMessage', params),
+            });
         }
       });
   }

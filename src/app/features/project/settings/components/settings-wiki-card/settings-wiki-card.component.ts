@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
 
 import { UserSelectors } from '@osf/core/store/user/user.selectors';
 
-import { RightControl } from '../../models';
+import { RightControl, RightControlValueChange } from '../../models';
 import { ProjectDetailSettingAccordionComponent } from '../project-detail-setting-accordion/project-detail-setting-accordion.component';
 
 @Component({
@@ -51,7 +51,7 @@ export class SettingsWikiCardComponent {
     });
   }
 
-  changeEmittedValue(emittedValue: { index: number; value: boolean | string }): void {
+  changeEmittedValue(emittedValue: RightControlValueChange): void {
     if (typeof emittedValue.value === 'boolean') {
       this.anyoneCanEditWikiEmitValue.emit(emittedValue.value);
     }

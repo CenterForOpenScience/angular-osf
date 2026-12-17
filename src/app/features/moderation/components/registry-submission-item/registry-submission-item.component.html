@@ -1,12 +1,17 @@
 <div class="resource">
   <p-accordion (onOpen)="handleOpen()">
     <p-accordion-panel value="0">
-      <p-accordion-header class="flex flex-row align-items-start gap-3 p-3">
+      <p-accordion-header
+        class="flex flex-row align-items-start gap-3 p-3"
+        [pt]="{
+          root: { role: 'presentation', tabindex: -1, 'aria-expanded': null },
+        }"
+      >
         <div osfStopPropagation class="flex align-items-baseline gap-2 font-normal">
           <osf-icon [class]="reviewStatusIcon[status()].value" [iconClass]="reviewStatusIcon[status()].icon"></osf-icon>
 
           <div>
-            @if (isRejected) {
+            @if (isRejected()) {
               <h4>{{ submission().title }}</h4>
             } @else {
               <p-button
@@ -56,26 +61,45 @@
             }
           </div>
         </div>
+
+        <ng-template #toggleicon let-active="active">
+          <button
+            type="button"
+            class="submission-accordion-toggle"
+            [attr.aria-expanded]="active"
+            [attr.aria-controls]="detailsPanelId()"
+            [attr.aria-label]="'moderation.toggleSubmissionDetails' | translate"
+          >
+            <i
+              class="p-icon pi"
+              [class.pi-chevron-up]="active"
+              [class.pi-chevron-down]="!active"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </ng-template>
       </p-accordion-header>
 
-      <p-accordion-content>
-        <div class="flex align-content-start gap-1 p-3 pt-0 ml-3">
-          <p>{{ 'common.labels.contributors' | translate }}:</p>
+      <p-accordion-content [pt]="{ root: { role: null, 'aria-labelledby': null } }">
+        <div [id]="detailsPanelId()">
+          <div class="flex align-content-start gap-1 p-3 pt-0 ml-3">
+            <p>{{ 'common.labels.contributors' | translate }}:</p>
 
-          <osf-contributors-list
-            [contributors]="submission().contributors || []"
-            [isLoading]="submission().contributorsLoading || false"
-            [hasLoadMore]="hasMoreContributors()"
-            (loadMoreContributors)="loadMoreContributors.emit()"
-          >
-          </osf-contributors-list>
-        </div>
-        <div>
-          <osf-funder-awards-list
-            [funders]="submission().funders || []"
-            [isLoading]="submission().fundersLoading || false"
-            [registryId]="submission().id"
-          ></osf-funder-awards-list>
+            <osf-contributors-list
+              [contributors]="submission().contributors || []"
+              [isLoading]="submission().contributorsLoading || false"
+              [hasLoadMore]="hasMoreContributors()"
+              (loadMoreContributors)="loadMoreContributors.emit()"
+            >
+            </osf-contributors-list>
+          </div>
+          <div>
+            <osf-funder-awards-list
+              [funders]="submission().funders || []"
+              [isLoading]="submission().fundersLoading || false"
+              [registryId]="submission().id"
+            ></osf-funder-awards-list>
+          </div>
         </div>
       </p-accordion-content>
     </p-accordion-panel>

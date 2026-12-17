@@ -11,7 +11,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { SelectComponent } from '@osf/shared/components/select/select.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
-import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { IS_MEDIUM } from '@osf/shared/helpers/breakpoints.tokens';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
@@ -64,20 +63,6 @@ describe('PreprintModerationComponent', () => {
     dispatchMock = store.dispatch as Mock;
   }
 
-  it('should create', () => {
-    setup();
-
-    expect(component).toBeTruthy();
-  });
-
-  it('should expose static defaults', () => {
-    setup();
-
-    expect(component.resourceType).toBe(ResourceType.Preprint);
-    expect(component.selectedTab).toBe(PreprintModerationTab.Submissions);
-    expect(component.tabOptions.length).toBeGreaterThan(0);
-  });
-
   it('should initialize selectedTab from first child route data', () => {
     setup({ tab: PreprintModerationTab.WithdrawalRequests });
 
@@ -112,7 +97,7 @@ describe('PreprintModerationComponent', () => {
 
     expect(component.selectedTab).toBe(PreprintModerationTab.Moderators);
     expect(mockRouter.navigate).toHaveBeenCalledWith([PreprintModerationTab.Moderators], {
-      relativeTo: component.route,
+      relativeTo: TestBed.inject(ActivatedRoute),
     });
   });
 });

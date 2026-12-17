@@ -2,6 +2,17 @@
 
 We follow the CalVer (https://calver.org/) versioning scheme: YY.MINOR.MICRO.
 
+26.24.0 (2026-12-17)
+====================
+
+* Add refresh instruction to migrated preprint message
+* Add ICPSR to the "Choose a repository" page
+* Hide associated project on post-submission registration page
+* Disable resource type editing on registrations
+* Send acceptable use confirmation when creating a draft
+* Fix accessibility issues across collections, moderation, institution dashboard, preprints and registrations
+* Update packages to fix npm audit issues
+
 26.23.0 (2026-12-01)
 ====================
 

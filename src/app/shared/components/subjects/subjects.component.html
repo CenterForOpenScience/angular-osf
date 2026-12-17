@@ -36,16 +36,18 @@
         @if (!searchedList().length) {
           <p class="text-500">{{ 'shared.subjects.noSubject' | translate }}</p>
         }
-        @for (subjects of searchedList(); track $index) {
+        @for (subjects of searchedList(); track subjects[subjects.length - 1].id) {
+          @let leaf = subjects[subjects.length - 1];
+
           <div class="flex mb-2">
             <p-checkbox
-              [inputId]="'subjects-' + $index"
+              [inputId]="'subjects-' + leaf.id"
               [value]="subjects"
               [ngModel]="isChecked(subjects)"
               (onChange)="selectSearched($event, subjects)"
               [binary]="true"
             />
-            <label [for]="'subjects-' + $index" class="flex flex-wrap ml-2">
+            <label [for]="'subjects-' + leaf.id" class="flex flex-wrap ml-2">
               @for (item of subjects; track item.id) {
                 <span [class]="$last ? 'font-bold' : ''">{{ item.name }}</span>
                 @if (!$last) {
@@ -69,8 +71,6 @@
       (onNodeSelect)="selectSubject($event.node.data)"
       (onNodeUnselect)="removeSubject($event.node.data)"
       [ariaLabel]="'shared.subjects.subjectTree' | translate"
-      [togglerAriaLabel]="'common.accessibility.toggleTreeNode' | translate"
-    >
-    </p-tree>
+    />
   }
 }

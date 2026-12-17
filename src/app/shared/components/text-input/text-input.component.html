@@ -6,16 +6,17 @@
   pInputText
   [type]="type()"
   [formControl]="control()"
-  [attr.aria-describedby]="helpText() ? helpId : null"
+  [attr.aria-label]="ariaLabel() ? (ariaLabel() | translate) : null"
+  [attr.aria-invalid]="hasError() ? true : null"
+  [attr.aria-describedby]="hasError() ? errorId() : null"
   [attr.minLength]="minLength()"
   [attr.maxLength]="maxLength()"
   [placeholder]="placeholder() | translate"
 />
 
-@if (control().invalid && (control().touched || control().dirty)) {
-  <p-message class="simple-variant flex mt-1" severity="error" variant="simple" size="small">
-    {{ getErrorMessage().key | translate: getErrorMessage().params }}
+@if (hasError()) {
+  @let errorMessage = getErrorMessage();
+  <p-message [id]="errorId()" class="simple-variant flex mt-1" severity="error" variant="simple" size="small">
+    {{ errorMessage.key | translate: errorMessage.params }}
   </p-message>
 }
-
-<small [id]="helpId">{{ helpText() | translate }}</small>

@@ -30,18 +30,6 @@
     outline: none;
   }
 
-  h1 {
-    font-size: mix.rem(24px);
-  }
-
-  h2 {
-    font-size: mix.rem(18px) !important;
-  }
-
-  h3 {
-    font-size: 1rem;
-  }
-
   h1,
   h2,
   h3 {
@@ -96,5 +84,19 @@
   *:focus-visible {
     outline: 1px solid var(--pr-blue-1);
     outline-offset: 2px;
+  }
+}
+
+body {
+  h1 {
+    font-size: mix.rem(24px);
+  }
+
+  h2 {
+    font-size: mix.rem(18px);
+  }
+
+  h3 {
+    font-size: 1rem;
   }
 }
