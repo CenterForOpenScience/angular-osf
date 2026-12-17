@@ -7,11 +7,22 @@ import { Card } from 'primeng/card';
 import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
 import { Chip } from 'primeng/chip';
 import { Skeleton } from 'primeng/skeleton';
-import { Tree, TreeModule } from 'primeng/tree';
+import { Tree } from 'primeng/tree';
 
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
+import {
+  afterEveryRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule } from '@angular/forms';
 
@@ -22,37 +33,35 @@ import { SearchInputComponent } from '../search-input/search-input.component';
 
 @Component({
   selector: 'osf-subjects',
-  imports: [Card, TranslatePipe, Chip, SearchInputComponent, Tree, TreeModule, Checkbox, Skeleton, FormsModule],
+  imports: [Card, TranslatePipe, Chip, SearchInputComponent, Tree, Checkbox, Skeleton, FormsModule],
   templateUrl: './subjects.component.html',
   styleUrl: './subjects.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SubjectsComponent {
-  readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  subjects = select(SubjectsSelectors.getSubjects);
-  subjectsLoading = select(SubjectsSelectors.getSubjectsLoading);
-  searchedSubjects = select(SubjectsSelectors.getSearchedSubjects);
-  isSearching = select(SubjectsSelectors.getSearchedSubjectsLoading);
+  readonly areSubjectsUpdating = input<boolean>(false);
+  readonly selected = input<SubjectModel[]>([]);
+  readonly readonly = input<boolean>(false);
 
-  areSubjectsUpdating = input<boolean>(false);
-  selected = input<SubjectModel[]>([]);
-  readonly = input<boolean>(false);
-  searchChanged = output<string>();
-  loadChildren = output<string>();
-  updateSelection = output<SubjectModel[]>();
+  readonly searchChanged = output<string>();
+  readonly loadChildren = output<string>();
+  readonly updateSelection = output<SubjectModel[]>();
 
-  subjectsTree = computed(() => this.subjects().map((subject: SubjectModel) => this.mapSubjectToTreeNode(subject)));
-  selectedTree = computed(() => this.selected().map((subject: SubjectModel) => this.mapSubjectToTreeNode(subject)));
-  searchedList = computed(() =>
-    this.searchedSubjects().map((subject: SubjectModel) => this.mapParentsSubject(subject))
-  );
+  readonly subjects = select(SubjectsSelectors.getSubjects);
+  readonly subjectsLoading = select(SubjectsSelectors.getSubjectsLoading);
+  readonly searchedSubjects = select(SubjectsSelectors.getSearchedSubjects);
+  readonly isSearching = select(SubjectsSelectors.getSearchedSubjectsLoading);
 
-  childrenIdsMap = computed(() => this.buildChildrenIdsMap(this.searchedSubjects()));
+  readonly expanded = signal<Record<string, boolean>>({});
+  readonly searchControl = new FormControl<string>('');
 
-  expanded: Record<string, boolean> = {};
-
-  searchControl = new FormControl<string>('');
+  readonly subjectsTree = computed(() => this.subjects().map((subject) => this.mapSubjectToTreeNode(subject)));
+  readonly selectedTree = computed(() => this.selected().map((subject) => this.mapSubjectToTreeNode(subject)));
+  readonly searchedList = computed(() => this.searchedSubjects().map((subject) => this.mapParentsSubject(subject)));
+  readonly childrenIdsMap = computed(() => this.buildChildrenIdsMap(this.searchedSubjects()));
 
   constructor() {
     this.searchControl.valueChanges
@@ -60,17 +69,22 @@ export class SubjectsComponent {
       .subscribe((value) => {
         this.searchChanged.emit(value ?? '');
       });
+
+    afterEveryRender({
+      earlyRead: () => this.getUnlabeledTreeControls(),
+      write: (controls) => controls.forEach(({ element, label }) => element.setAttribute('aria-label', label)),
+    });
   }
 
   loadNode(event: TreeNode) {
-    this.expanded[event.data.id] = true;
+    this.expanded.update((state) => ({ ...state, [event.data.id]: true }));
     if (event.data.children?.length === 0) {
       this.loadChildren.emit(event.data.id);
     }
   }
 
   collapseNode(event: TreeNode) {
-    this.expanded[event.data.id] = false;
+    this.expanded.update((state) => ({ ...state, [event.data.id]: false }));
   }
 
   selectSubject(subject: SubjectModel) {
@@ -128,6 +142,22 @@ export class SubjectsComponent {
     }, []);
   }
 
+  private getUnlabeledTreeControls(): { element: HTMLElement; label: string }[] {
+    const controls = this.host.nativeElement.querySelectorAll<HTMLElement>(
+      '.p-tree .p-checkbox-input, .p-tree .p-tree-node-toggle-button'
+    );
+    const result: { element: HTMLElement; label: string }[] = [];
+
+    for (const element of controls) {
+      const label = element.closest('[role="treeitem"]')?.getAttribute('aria-label');
+      if (label && element.getAttribute('aria-label') !== label) {
+        result.push({ element, label });
+      }
+    }
+
+    return result;
+  }
+
   private mapSubjectToTreeNode(subject: SubjectModel): TreeNode {
     return {
       label: subject.name,
@@ -135,7 +165,7 @@ export class SubjectsComponent {
       key: subject.id,
       children: subject.children?.map((child: SubjectModel) => this.mapSubjectToTreeNode(child)),
       leaf: !subject.children,
-      expanded: this.expanded[subject.id] ?? false,
+      expanded: this.expanded()[subject.id] ?? false,
     };
   }
 

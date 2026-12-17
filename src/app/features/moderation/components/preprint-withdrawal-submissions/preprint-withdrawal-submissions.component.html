@@ -20,11 +20,11 @@
   <div class="w-full md:w-4">
     <osf-select
       [options]="sortOptions"
-      [placeholder]="'files.sort.placeholder' | translate"
+      [placeholder]="'files.sort.placeholder'"
       [fullWidth]="true"
+      [disabled]="isLoading()"
       [selectedValue]="selectedSortOption()"
       (changeValue)="changeSort($event)"
-      [disabled]="isLoading()"
     ></osf-select>
   </div>
 </div>

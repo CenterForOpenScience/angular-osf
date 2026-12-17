@@ -1,7 +1,9 @@
-import { MockComponent, MockProvider } from 'ng-mocks';
+import { MockComponent } from 'ng-mocks';
 
-import { PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { PIE_CHART_PALETTE } from '@osf/shared/constants/pie-chart-palette';
+import { DatasetInput } from '@osf/shared/models/charts/dataset-input.model';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
 
@@ -16,16 +18,11 @@ describe('DoughnutChartComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [DoughnutChartComponent, MockComponent(LoadingSpinnerComponent)],
-      providers: [provideOSFCore(), MockProvider(PLATFORM_ID, 'server')],
+      providers: [provideOSFCore()],
     });
 
     fixture = TestBed.createComponent(DoughnutChartComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
   });
 
   it('should have default values', () => {
@@ -33,28 +30,32 @@ describe('DoughnutChartComponent', () => {
     expect(component.title()).toBe('');
     expect(component.labels()).toEqual([]);
     expect(component.datasets()).toEqual([]);
-    expect(component.showLegend()).toBe(false);
-    expect(component.showExpandedSection()).toBe(false);
   });
 
-  it('should have access to PIE_CHART_PALETTE', () => {
-    expect(component.PIE_CHART_PALETTE).toBeDefined();
-    expect(Array.isArray(component.PIE_CHART_PALETTE)).toBe(true);
+  it('should compute chart data from inputs', () => {
+    const labels = ['Public', 'Private'];
+    const datasets: DatasetInput[] = [{ label: 'Projects', data: [10, 5] }];
+
+    fixture.componentRef.setInput('labels', labels);
+    fixture.componentRef.setInput('datasets', datasets);
+    fixture.detectChanges();
+
+    expect(component.data().labels).toEqual(labels);
+    expect(component.data().datasets).toHaveLength(1);
+    expect(component.data().datasets[0].backgroundColor).toBe(PIE_CHART_PALETTE);
+    expect(component.data().datasets[0].borderWidth).toBe(0);
   });
 
-  it('should handle input updates', () => {
-    fixture.componentRef.setInput('title', 'Initial Title');
-    fixture.componentRef.setInput('isLoading', false);
+  it('should use dataset color when provided', () => {
+    fixture.componentRef.setInput('datasets', [{ label: 'Projects', data: [10], color: '#ff0000' }]);
     fixture.detectChanges();
 
-    expect(component.title()).toBe('Initial Title');
-    expect(component.isLoading()).toBe(false);
+    expect(component.data().datasets[0].backgroundColor).toBe('#ff0000');
+  });
 
-    fixture.componentRef.setInput('title', 'Updated Title');
-    fixture.componentRef.setInput('isLoading', true);
-    fixture.detectChanges();
-
-    expect(component.title()).toBe('Updated Title');
-    expect(component.isLoading()).toBe(true);
+  it('should hide the chart legend', () => {
+    expect(component.options().plugins?.legend?.display).toBe(false);
+    expect(component.options().plugins?.legend?.position).toBe('bottom');
+    expect(component.options().cutout).toBe('60%');
   });
 });

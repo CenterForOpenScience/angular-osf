@@ -19,9 +19,9 @@
   <div class="w-full md:w-4">
     <osf-select
       [options]="sortOptions"
-      [placeholder]="'files.sort.placeholder' | translate"
+      [placeholder]="'files.sort.placeholder'"
       [fullWidth]="true"
-      [(selectedValue)]="selectedSortOption"
+      [selectedValue]="selectedSortOption()"
       (changeValue)="changeSort($event)"
       [disabled]="isLoading()"
     ></osf-select>
@@ -33,7 +33,7 @@
 } @else {
   @if (submissions().length) {
     <div class="submission-container mt-5">
-      @for (item of submissions(); track $index) {
+      @for (item of submissions(); track item.id) {
         <div class="submission-item">
           <osf-registry-submission-item
             [submission]="item"

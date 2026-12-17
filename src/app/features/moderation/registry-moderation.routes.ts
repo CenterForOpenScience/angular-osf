@@ -34,8 +34,8 @@ export const registryModerationRoutes: Routes = [
       {
         path: 'pending',
         loadComponent: () =>
-          import('./components/registry-pending-submissions/registry-pending-submissions.component').then(
-            (m) => m.RegistryPendingSubmissionsComponent
+          import('./components/registry-submissions/registry-submissions.component').then(
+            (m) => m.RegistrySubmissionsComponent
           ),
         data: { tab: RegistryModerationTab.Pending },
       },

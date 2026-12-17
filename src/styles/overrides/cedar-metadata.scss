@@ -23,6 +23,14 @@ cedar-artifact-viewer {
     font-size: mix.rem(24px);
   }
 
+  h2 {
+    font-size: mix.rem(18px);
+  }
+
+  h3 {
+    font-size: 1rem;
+  }
+
   app-cedar-static-rich-text {
     display: block;
     padding: 0 5px;

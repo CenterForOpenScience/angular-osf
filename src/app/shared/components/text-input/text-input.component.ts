@@ -1,9 +1,10 @@
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { InputText } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
+import { Message } from 'primeng/message';
 
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { _IdGenerator } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { INPUT_VALIDATION_MESSAGES } from '@osf/shared/constants/input-validation-messages.const';
@@ -11,22 +12,30 @@ import { ValidationParams } from '@shared/models/validation-params.model';
 
 @Component({
   selector: 'osf-text-input',
-  imports: [TranslatePipe, InputText, MessageModule, ReactiveFormsModule],
+  imports: [TranslatePipe, InputText, Message, ReactiveFormsModule],
   templateUrl: './text-input.component.html',
   styleUrl: './text-input.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextInputComponent {
-  control = input.required<FormControl>();
-  label = input<string>('');
-  placeholder = input<string>('');
-  helpText = input<string>('');
-  type = input<string>('text');
-  minLength = input<number>();
-  maxLength = input<number>();
+  private readonly idGenerator = inject(_IdGenerator);
 
-  inputId = input<string>(`input-${Math.random().toString(36).substring(2, 15)}`);
-  helpId = `help-${Math.random().toString(36).substring(2, 15)}`;
+  readonly control = input.required<FormControl>();
+  readonly label = input<string>('');
+  readonly ariaLabel = input<string>('');
+  readonly placeholder = input<string>('');
+  readonly type = input<string>('text');
+  readonly minLength = input<number>();
+  readonly maxLength = input<number>();
+
+  readonly inputId = input<string>(this.idGenerator.getId('osf-text-input-'));
+
+  readonly errorId = computed(() => `${this.inputId()}-error`);
+
+  hasError(): boolean {
+    const control = this.control();
+    return control.invalid && (control.touched || control.dirty);
+  }
 
   getErrorMessage(): ValidationParams {
     const errors = this.control()?.errors;
