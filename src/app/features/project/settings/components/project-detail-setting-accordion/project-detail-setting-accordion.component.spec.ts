@@ -20,17 +20,10 @@ describe('ProjectDetailSettingAccordionComponent', () => {
 
     fixture = TestBed.createComponent(ProjectDetailSettingAccordionComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('rightControls', []);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should initialize with expanded set to false', () => {
-    expect(component.expanded()).toBe(false);
-  });
-
-  it('should toggle expanded state when toggle() is called', () => {
+  it('should toggle expanded state', () => {
     expect(component.expanded()).toBe(false);
 
     component.toggle();

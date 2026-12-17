@@ -8,7 +8,10 @@
     <ng-template #content>
       <div class="flex flex-column gap-4 w-full">
         <div class="flex align-items-baseline gap-1">
-          <h3>{{ 'collections.addToCollection.projectContributors' | translate }}</h3>
+          <h2 id="project-contributors-step">
+            {{ 'collections.addToCollection.projectContributors' | translate }}
+          </h2>
+
           <osf-info-icon
             [tooltipText]="'collections.addToCollection.contributorsTooltip'"
             tooltipPosition="bottom"
@@ -24,7 +27,7 @@
           }
 
           <p-button
-            (click)="handleEditStep()"
+            (onClick)="handleEditStep()"
             severity="secondary"
             class="align-self-end"
             [label]="'common.buttons.clickToEdit' | translate"
@@ -34,7 +37,11 @@
     </ng-template>
   </p-step>
 
-  <p-step-panel [value]="targetStepValue()" class="p-0">
+  <p-step-panel
+    [value]="targetStepValue()"
+    class="p-0"
+    [pt]="{ root: { role: 'region', 'aria-controls': null, 'aria-labelledby': 'project-contributors-step' } }"
+  >
     <ng-template class="m-0" #content>
       <div class="pt-4 w-full">
         <osf-contributors-table
@@ -53,11 +60,11 @@
             [label]="'registries.metadata.addContributors' | translate"
             severity="secondary"
             [disabled]="isContributorsLoading()"
-            (click)="handleAddContributor()"
+            (onClick)="openAddContributorDialog()"
           />
           <p-button
             [disabled]="isContributorsLoading() || !projectContributors().length"
-            (click)="handleSaveContributors()"
+            (onClick)="handleSaveContributors()"
             [label]="'common.buttons.saveAndContinue' | translate"
           />
         </div>

@@ -1,9 +1,12 @@
 import { MockComponents, MockPipe } from 'ng-mocks';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { ContributorsListComponent } from '@osf/shared/components/contributors-list/contributors-list.component';
 import { IconComponent } from '@osf/shared/components/icon/icon.component';
+import { TruncatedTextComponent } from '@osf/shared/components/truncated-text/truncated-text.component';
+import { ReviewActionTrigger } from '@osf/shared/enums/trigger-action.enum';
 import { DateAgoPipe } from '@osf/shared/pipes/date-ago.pipe';
 
 import { MOCK_PREPRINT_SUBMISSION } from '@testing/mocks/submission.mock';
@@ -24,7 +27,7 @@ describe('PreprintSubmissionItemComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         PreprintSubmissionItemComponent,
-        ...MockComponents(IconComponent, ContributorsListComponent),
+        ...MockComponents(IconComponent, ContributorsListComponent, TruncatedTextComponent),
         MockPipe(DateAgoPipe),
       ],
       providers: [provideOSFCore()],
@@ -37,26 +40,6 @@ describe('PreprintSubmissionItemComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should have input values', () => {
-    expect(component.status()).toBe(SubmissionReviewStatus.Pending);
-    expect(component.submission()).toEqual(mockSubmission);
-  });
-
-  it('should have constants defined', () => {
-    expect(component.reviewStatusIcon).toBeDefined();
-    expect(component.actionLabel).toBeDefined();
-    expect(component.actionState).toBeDefined();
-  });
-
-  it('should have default values', () => {
-    expect(component.limitValue).toBe(1);
-    expect(component.showAll).toBe(false);
-  });
-
   it('should toggle history', () => {
     expect(component.showAll).toBe(false);
 
@@ -67,38 +50,68 @@ describe('PreprintSubmissionItemComponent', () => {
     expect(component.showAll).toBe(false);
   });
 
-  it('should emit selected event', () => {
-    vi.spyOn(component.selected, 'emit');
-    component.selected.emit();
-    expect(component.selected.emit).toHaveBeenCalled();
+  it('should emit selected when title button is clicked', () => {
+    const selectedSpy = vi.fn();
+    component.selected.subscribe(selectedSpy);
+
+    fixture.debugElement.query(By.css('p-button')).triggerEventHandler('onClick', null);
+
+    expect(selectedSpy).toHaveBeenCalled();
   });
 
-  it('should accept custom input values', () => {
-    const customStatus = SubmissionReviewStatus.Accepted;
-    const customSubmission = {
+  it('should emit loadContributors when accordion opens', () => {
+    const loadContributorsSpy = vi.fn();
+    component.loadContributors.subscribe(loadContributorsSpy);
+
+    fixture.debugElement.query(By.css('p-accordion')).triggerEventHandler('onOpen', null);
+
+    expect(loadContributorsSpy).toHaveBeenCalled();
+  });
+
+  it('should emit loadMoreContributors from contributors list', () => {
+    const loadMoreSpy = vi.fn();
+    component.loadMoreContributors.subscribe(loadMoreSpy);
+
+    fixture.debugElement
+      .query(By.directive(ContributorsListComponent))
+      .triggerEventHandler('loadMoreContributors', null);
+
+    expect(loadMoreSpy).toHaveBeenCalled();
+  });
+
+  it('should exclude report spam actions from visibleActions', () => {
+    fixture.componentRef.setInput('submission', {
       ...mockSubmission,
-      title: 'Custom Preprint',
       actions: [
         ...mockSubmission.actions,
         {
           id: '2',
-          trigger: 'manual',
+          trigger: ReviewActionTrigger.ReportSpam,
           fromState: 'pending',
-          toState: 'accepted',
+          toState: 'pending',
           dateModified: '2023-01-02',
-          creator: {
-            id: 'user-2',
-            name: 'Jane Doe',
-          },
-          comment: 'Approved',
+          creator: { id: 'user-2', name: 'Jane Doe' },
+          comment: '',
         },
       ],
-    };
+    });
+    fixture.detectChanges();
 
-    fixture.componentRef.setInput('status', customStatus);
-    fixture.componentRef.setInput('submission', customSubmission);
+    expect(component.visibleActions()).toHaveLength(1);
+    expect(component.visibleActions()[0].id).toBe('1');
+  });
 
-    expect(component.status()).toBe(customStatus);
-    expect(component.submission()).toEqual(customSubmission);
+  it('should report hasMoreContributors when total exceeds loaded', () => {
+    fixture.componentRef.setInput('submission', {
+      ...mockSubmission,
+      totalContributors: 5,
+    });
+    fixture.detectChanges();
+
+    expect(component.hasMoreContributors()).toBe(true);
+  });
+
+  it('should not report hasMoreContributors when all contributors are loaded', () => {
+    expect(component.hasMoreContributors()).toBe(false);
   });
 });

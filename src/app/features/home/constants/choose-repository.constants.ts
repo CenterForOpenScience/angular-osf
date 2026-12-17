@@ -34,6 +34,14 @@ export const REPOSITORY_OPTIONS: RepositoryOption[] = [
     linkUrl: 'https://dataverse.harvard.edu/',
   },
   {
+    id: 'icpsr',
+    titleKey: 'chooseRepository.repositories.icpsr.title',
+    logoUrl: 'assets/images/repositories/icpsr_logo.png',
+    descriptionKey: 'chooseRepository.repositories.icpsr.description',
+    linkTextKey: 'chooseRepository.repositories.icpsr.linkText',
+    linkUrl: 'https://www.icpsr.umich.edu/',
+  },
+  {
     id: 'mendeleyData',
     titleKey: 'chooseRepository.repositories.mendeleyData.title',
     logoUrl: 'assets/images/repositories/mendeley_logo.png',

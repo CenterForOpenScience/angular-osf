@@ -109,6 +109,7 @@ export class PreprintWithdrawalSubmissionsComponent implements OnInit {
 
   changeSort(value: Primitive): void {
     this.selectedSortOption.set(value as PreprintSubmissionsSort);
+    this.resetPagination();
     this.fetchSubmissions();
   }
 

@@ -5,15 +5,21 @@
     >
       <div class="flex gap-3">
         @let provider = collectionProvider();
+
         @if (provider && provider.brand) {
-          <img class="collections-logo" alt="Collections Logo" height="64" [src]="provider.brand.heroLogoImageUrl" />
+          <img class="collections-logo" height="64" [src]="provider.brand.heroLogoImageUrl" alt="Collections Logo" />
         }
-        <h1 class="collections-heading flex align-items-center">{{ collectionProvider()?.name }}</h1>
+
+        <h1 class="collections-heading flex align-items-center">{{ provider?.name }}</h1>
       </div>
     </div>
 
     <div class="content-container flex-1">
-      <p-stepper class="collection-stepper flex flex-column gap-5" [value]="stepperActiveValue()">
+      <p-stepper
+        class="collection-stepper flex flex-column gap-5"
+        [value]="stepperActiveValue()"
+        [pt]="{ root: { role: 'group' } }"
+      >
         @if (!isEditMode()) {
           <osf-select-project-step
             [stepperActiveValue]="stepperActiveValue()"
@@ -34,7 +40,6 @@
         />
 
         <osf-project-contributors-step
-          [projectId]="selectedProject()?.id"
           [stepperActiveValue]="stepperActiveValue()"
           [targetStepValue]="AddToCollectionSteps.ProjectContributors"
           [isDisabled]="isProjectContributorsDisabled()"
@@ -59,7 +64,7 @@
           <p-button
             severity="danger"
             [label]="'common.buttons.removeFromCollection' | translate"
-            (click)="handleRemoveFromCollection()"
+            (onClick)="handleRemoveFromCollection()"
           />
         }
 
@@ -70,7 +75,7 @@
             [label]="(isEditMode() ? 'common.buttons.update' : 'common.buttons.addToCollection') | translate"
             [disabled]="stepperActiveValue() !== AddToCollectionSteps.Complete || isProjectReadOnly()"
             [pTooltip]="disabledAddButtonTooltip() | translate"
-            (click)="handleAddToCollection()"
+            (onClick)="handleAddToCollection()"
           />
         </div>
       </div>

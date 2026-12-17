@@ -305,8 +305,6 @@
         "loadingPlaceholder": "Loading projects...",
         "noProjectsFound": "No projects found"
       },
-      "noLicense": "No license",
-      "noTags": "No tags",
       "projectContributors": "Project Contributors",
       "projectMetadataMessage": "Updates made in this section will update the project.",
       "projectMetadataUpdateSuccess": "Project Metadata successfully updated.",
@@ -369,6 +367,11 @@
         "title": "Harvard Dataverse",
         "description": "A robust repository for research <b>data</b> across all disciplines, hosted across multiple institutions globally. Widely recognized by journals and funders.",
         "linkText": "Go to Dataverse"
+      },
+      "icpsr": {
+        "title": "ICPSR (Inter-university Consortium for Political and Social Research)",
+        "description": "A data archive for social and behavioral science research data. Provides data curation, self-publishing long-term preservation, and access services to support data sharing and reuse.",
+        "linkText": "Go to ICPSR"
       },
       "mendeleyData": {
         "title": "Mendeley Data",
@@ -529,6 +532,7 @@
       "noFiles": "No files selected",
       "noLicense": "No License",
       "none": "None",
+      "noTags": "No tags",
       "notApplicable": "Not Applicable",
       "optional": "Optional",
       "project": "Project",
@@ -1053,6 +1057,7 @@
     "settings": "Settings",
     "settingsMessage": "To configure your notification preferences visit your",
     "showHistory": "Show history",
+    "toggleSubmissionDetails": "Contributors and funders",
     "sortOption": {
       "newest": "Date: newest to oldest",
       "oldest": "Date: oldest to newest",
@@ -1436,7 +1441,7 @@
         "withdrawn": "Withdrawn"
       },
       "supplementalMaterials": "Supplemental Materials",
-      "migratedBanner": "This preprint was migrated off this platform.",
+      "migratedBanner": "This preprint was moved off the OSF and is now available at a new location. <a class=\"dark-blue-two-link\" href=\"{{link}}\">Click here</a> to go there.",
       "warningBanner": "OSF preprints are not peer reviewed and acceptance into OSF preprints is not an indicator of scholarly merit.",
       "withdrawDialog": {
         "justificationInputError": "Comment must be at least {{length}} characters.",
@@ -1774,7 +1779,8 @@
           "education": "Education history",
           "employment": "Employment history",
           "name": "Name",
-          "permissions": "Permissions"
+          "permissions": "Permissions",
+          "reorder": "Reorder"
         }
       },
       "toastMessages": {
@@ -1890,7 +1896,8 @@
       },
       "resourceInformation": {
         "dialog": {
-          "header": "Edit Resource Information"
+          "header": "Edit Resource Information",
+          "languageHeader": "Edit Resource Language"
         },
         "tooltipDialog": {
           "dataTypeLink": "Datacite Resource Types",
@@ -2062,10 +2069,10 @@
         "noProjectDoi": "No Project DOI",
         "noPublicationDoi": "No Publication DOI",
         "noLanguage": "No language",
+        "languageNotProvided": "Language not provided.",
         "noResourceInformation": "No resource information available",
         "noResourceType": "No resource type",
         "noSupplements": "No supplements",
-        "noTags": "No tags",
         "placeholders": {
           "edit": "Edit description here"
         },
@@ -2266,10 +2273,9 @@
   },
   "registry": {
     "archiving": {
-      "description": "Changes to any files (1) in the projects or components being registered, (2) uploaded or selected as prompt responses, including those connected through add-ons during archiving will result in archiving failure and loss of your registration timestamp. Please do not modify your files until after you have received email confirmation of archiving completion. If this registration has been archiving for more than 72 hours, please email ",
-      "descriptionEnd": " for assistance.",
-      "pleaseNote": "Please note",
-      "title": "This registration is currently archiving, and no changes can be made at this time."
+      "description": "If this registration has been archiving for more than 72 hours, email ",
+      "descriptionEnd": " for help.",
+      "title": "This registration is currently archiving. No changes can be made at this time."
     },
     "components": {
       "noComponentsFound": "No components found"
@@ -2968,7 +2974,8 @@
       "description": "Identify the main subject areas that your research pertains to. This helps categorize your work and makes it easier for others in your field to find and reference it.",
       "noSelected": "No subjects selected",
       "noSubject": "No subjects found",
-      "searchSubjects": "Search subjects"
+      "searchSubjects": "Search subjects",
+      "subjectTree": "Subjects tree"
     },
     "tags": {
       "description": "Enter specific keywords that describe the key elements and concepts of your research. These keywords will improve the discoverability of your registration in search results and databases.",

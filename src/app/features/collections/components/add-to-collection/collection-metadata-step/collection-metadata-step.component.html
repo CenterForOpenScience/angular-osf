@@ -7,7 +7,9 @@
   <p-step [value]="targetStepValue()" [disabled]="isDisabled()">
     <ng-template #content>
       <div class="flex flex-column gap-4 w-full">
-        <h3>{{ 'collections.addToCollection.collectionMetadata' | translate }}</h3>
+        <h2 id="collection-metadata-step">
+          {{ 'collections.addToCollection.collectionMetadata' | translate }}
+        </h2>
 
         @if (!isDisabled() && !isStepActive()) {
           @if (collectionMetadataSaved()) {
@@ -34,7 +36,11 @@
     </ng-template>
   </p-step>
 
-  <p-step-panel [value]="targetStepValue()" class="p-0">
+  <p-step-panel
+    [value]="targetStepValue()"
+    class="p-0"
+    [pt]="{ root: { role: 'region', 'aria-controls': null, 'aria-labelledby': 'collection-metadata-step' } }"
+  >
     <ng-template #content>
       @let cedarTpl = cedarTemplate();
 

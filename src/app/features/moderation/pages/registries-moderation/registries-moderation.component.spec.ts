@@ -1,112 +1,114 @@
+import { Store } from '@ngxs/store';
+
 import { MockComponents, MockProvider } from 'ng-mocks';
 
 import { of } from 'rxjs';
 
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Mock } from 'vitest';
 
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+
+import { ClearCurrentProvider } from '@core/store/provider';
 import { SelectComponent } from '@osf/shared/components/select/select.component';
 import { SubHeaderComponent } from '@osf/shared/components/sub-header/sub-header.component';
-import { ResourceType } from '@osf/shared/enums/resource-type.enum';
 import { IS_MEDIUM } from '@osf/shared/helpers/breakpoints.tokens';
+import { GetRegistryProvider } from '@osf/shared/stores/registration-provider';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
 import { ActivatedRouteMockBuilder } from '@testing/providers/route-provider.mock';
-import { RouterMockBuilder, RouterMockType } from '@testing/providers/router-provider.mock';
-import { provideMockStore } from '@testing/providers/store-provider.mock';
+import { RouterMockBuilder } from '@testing/providers/router-provider.mock';
+import { BaseSetupOverrides, provideMockStore } from '@testing/providers/store-provider.mock';
 
 import { RegistryModerationTab } from '../../enums';
 
 import { RegistriesModerationComponent } from './registries-moderation.component';
 
+interface SetupOverrides extends BaseSetupOverrides {
+  tab?: RegistryModerationTab;
+  hasFirstChild?: boolean;
+}
+
 describe('RegistriesModerationComponent', () => {
-  let component: RegistriesModerationComponent;
-  let fixture: ComponentFixture<RegistriesModerationComponent>;
-  let mockRouter: RouterMockType;
+  function setup(overrides: SetupOverrides = {}) {
+    const tab = overrides.tab ?? RegistryModerationTab.Pending;
+    const hasFirstChild = overrides.hasFirstChild !== false;
+    let routeBuilder = ActivatedRouteMockBuilder.create().withParams(
+      overrides.routeParams ?? { providerId: 'provider-1' }
+    );
 
-  interface SetupOptions {
-    providerId?: string;
-    tab?: RegistryModerationTab;
-  }
-
-  function setup(options: SetupOptions = {}) {
-    const { providerId = 'provider-1', tab = RegistryModerationTab.Pending } = options;
-    const routeBuilder = ActivatedRouteMockBuilder.create().withFirstChild((child) => child.withData({ tab }));
-    if (providerId) {
-      routeBuilder.withParams({ providerId });
+    if (hasFirstChild) {
+      routeBuilder = routeBuilder.withFirstChild((child) => child.withData({ tab }));
     }
-    const route = routeBuilder.build() as Partial<ActivatedRoute>;
 
-    mockRouter = RouterMockBuilder.create().withUrl('/registries/moderation/pending').build();
+    if (overrides.hasParent === false) {
+      routeBuilder = routeBuilder.withNoParent();
+    }
+
+    const mockRouter = RouterMockBuilder.create().withUrl('/registries/moderation/pending').build();
+
     TestBed.configureTestingModule({
       imports: [RegistriesModerationComponent, ...MockComponents(SubHeaderComponent, SelectComponent)],
       providers: [
         provideOSFCore(),
+        provideRouter([]),
         provideMockStore(),
-        MockProvider(ActivatedRoute, route),
+        MockProvider(ActivatedRoute, routeBuilder.build()),
         MockProvider(Router, mockRouter),
         MockProvider(IS_MEDIUM, of(true)),
       ],
     });
 
-    fixture = TestBed.createComponent(RegistriesModerationComponent);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(RegistriesModerationComponent);
+    const component = fixture.componentInstance;
+    const store = TestBed.inject(Store);
     fixture.detectChanges();
+
+    return { component, fixture, store, mockRouter };
   }
 
-  it('should create', () => {
-    setup();
-
-    expect(component).toBeTruthy();
-  });
-
   it('should initialize selectedTab from first child route data', () => {
-    setup({ tab: RegistryModerationTab.Submitted });
+    const { component } = setup({ tab: RegistryModerationTab.Submitted });
 
     expect(component.selectedTab).toBe(RegistryModerationTab.Submitted);
   });
 
+  it('should keep default selectedTab when first child route data is missing', () => {
+    const { component } = setup({ hasFirstChild: false });
+
+    expect(component.selectedTab).toBe(RegistryModerationTab.Pending);
+  });
+
   it('should navigate to not-found when providerId is missing', () => {
-    setup({ providerId: '' });
+    const { store, mockRouter } = setup({ routeParams: {} });
 
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/not-found']);
+    expect(store.dispatch).not.toHaveBeenCalledWith(expect.any(GetRegistryProvider));
   });
 
-  it('should call getProvider action when providerId exists', () => {
-    setup({ providerId: 'provider-1' });
-    const getProviderSpy = vi.fn();
-    component.actions = { ...component.actions, getProvider: getProviderSpy };
+  it('should dispatch GetRegistryProvider on init when providerId exists', () => {
+    const { store } = setup({ routeParams: { providerId: 'provider-1' } });
 
-    component.ngOnInit();
-
-    expect(getProviderSpy).toHaveBeenCalledWith('provider-1');
+    expect(store.dispatch).toHaveBeenCalledWith(new GetRegistryProvider('provider-1'));
   });
 
-  it('should call clearCurrentProvider on destroy', () => {
-    setup();
-    const clearCurrentProviderSpy = vi.fn();
-    component.actions = { ...component.actions, clearCurrentProvider: clearCurrentProviderSpy };
+  it('should dispatch ClearCurrentProvider on destroy', () => {
+    const { fixture, store } = setup();
+    (store.dispatch as Mock).mockClear();
 
-    component.ngOnDestroy();
+    fixture.destroy();
 
-    expect(clearCurrentProviderSpy).toHaveBeenCalled();
+    expect(store.dispatch).toHaveBeenCalledWith(new ClearCurrentProvider());
   });
 
-  it('should handle tab change and navigate relative to current route', () => {
-    setup();
+  it('should update selected tab and navigate relative to route on tab change', () => {
+    const { component, mockRouter } = setup();
 
     component.onTabChange(RegistryModerationTab.Moderators);
 
     expect(component.selectedTab).toBe(RegistryModerationTab.Moderators);
     expect(mockRouter.navigate).toHaveBeenCalledWith([RegistryModerationTab.Moderators], {
-      relativeTo: component.route,
+      relativeTo: TestBed.inject(ActivatedRoute),
     });
-  });
-
-  it('should expose static defaults', () => {
-    setup();
-
-    expect(component.resourceType).toBe(ResourceType.Registration);
-    expect(component.tabOptions.length).toBeGreaterThan(0);
   });
 });

@@ -17,12 +17,18 @@
             class="block mb-4"
             [options]="tabOptions"
             [fullWidth]="true"
-            [(selectedValue)]="selectedTab"
+            [selectedValue]="selectedTab"
             (changeValue)="onTabChange($event)"
           ></osf-select>
         }
 
-        <router-outlet></router-outlet>
+        @for (item of tabOptions; track item.value) {
+          <p-tabpanel [value]="item.value">
+            @if (selectedTab === item.value) {
+              <router-outlet></router-outlet>
+            }
+          </p-tabpanel>
+        }
       </p-tabpanels>
     </p-tabs>
   </div>
