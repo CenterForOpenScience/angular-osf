@@ -81,6 +81,8 @@ describe('ProfileInformationComponent', () => {
     setup();
 
     expect(component.userSocials().length).toBeGreaterThan(0);
+    const website = MOCK_USER.social.profileWebsites[0];
+    expect((fixture.nativeElement as HTMLElement).querySelector(`a[href="${website}"]`)).not.toBeNull();
   });
 
   it('should return empty socials when current user is missing', () => {

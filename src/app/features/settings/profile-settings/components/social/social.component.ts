@@ -45,7 +45,7 @@ export class SocialComponent {
   private readonly cd = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
 
-  private readonly socials = SOCIAL_LINKS;
+  private readonly socials = SOCIAL_LINKS.filter(({ key }) => key !== 'profileWebsites');
 
   readonly actions = createDispatchMap({ updateProfileSettingsSocialLinks: UpdateProfileSettingsSocialLinks });
   readonly socialLinks = select(UserSelectors.getSocialLinks);
