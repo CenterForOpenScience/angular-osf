@@ -3,7 +3,7 @@ import { Store } from '@ngxs/store';
 import { catchError, map, Observable, of, switchMap } from 'rxjs';
 
 import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { inject, Injectable, PLATFORM_ID, RESPONSE_INIT } from '@angular/core';
 import { GuardResult, Router } from '@angular/router';
 
 import { RedirectProviderType } from '@core/enums/redirect-provider-type.enum';
@@ -18,6 +18,7 @@ import { CurrentResourceSelectors, GetResource } from '@osf/shared/stores/curren
 export class RedirectLinkService {
   private readonly store = inject(Store);
   private readonly router = inject(Router);
+  private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
   private readonly windowRef = inject(WINDOW);
   private readonly redirectApiService = inject(RedirectApiService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -72,6 +73,10 @@ export class RedirectLinkService {
           return true;
         }
 
+        if (this.applySsrRedirect(redirectInfo.redirectUrl)) {
+          return true;
+        }
+
         this.pendingRedirect = { ...redirectInfo, pathKey: landingPath.join('/') };
         return this.router.createUrlTree(landingPath, {
           queryParams: this.router.currentNavigation()?.initialUrl.queryParams,
@@ -93,6 +98,10 @@ export class RedirectLinkService {
       map((redirectInfo) => {
         if (!redirectInfo?.redirectUrl) {
           return true;
+        }
+
+        if (this.applySsrRedirect(redirectInfo.redirectUrl)) {
+          return false;
         }
 
         if (redirectInfo.redirectAutomatically && this.isBrowser) {
@@ -120,5 +129,18 @@ export class RedirectLinkService {
           : null
       )
     );
+  }
+
+  private applySsrRedirect(redirectUrl: string): boolean {
+    if (this.isBrowser || !this.responseInit) {
+      return false;
+    }
+
+    this.responseInit.status = 301;
+    const headers =
+      this.responseInit.headers instanceof Headers ? this.responseInit.headers : new Headers(this.responseInit.headers);
+    headers.set('Location', redirectUrl);
+    this.responseInit.headers = headers;
+    return true;
   }
 }
