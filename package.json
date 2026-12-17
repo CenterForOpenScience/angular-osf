@@ -1,6 +1,6 @@
 {
   "name": "osf",
-  "version": "26.23.0",
+  "version": "26.24.0",
   "scripts": {
     "ng": "ng",
     "build": "ng build",
