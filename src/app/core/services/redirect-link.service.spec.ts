@@ -6,7 +6,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 
 import { Mock } from 'vitest';
 
-import { PLATFORM_ID } from '@angular/core';
+import { PLATFORM_ID, RESPONSE_INIT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 
@@ -30,6 +30,7 @@ import { RedirectLinkService } from './redirect-link.service';
 
 interface SetupOverrides extends BaseSetupOverrides {
   platformId?: string;
+  responseInit?: ResponseInit;
 }
 
 describe('RedirectLinkService', () => {
@@ -90,6 +91,8 @@ describe('RedirectLinkService', () => {
         MockProvider(Router, router),
         MockProvider(WINDOW, windowMock as unknown as Window),
         MockProvider(PLATFORM_ID, overrides.platformId ?? 'browser'),
+        { provide: RESPONSE_INIT, useValue: overrides.responseInit ?? {} },
+        ...(overrides.responseInit ? [{ provide: RESPONSE_INIT, useValue: overrides.responseInit }] : []),
         MockProvider(RedirectApiService, redirectApiService),
       ],
     });
@@ -248,9 +251,11 @@ describe('RedirectLinkService', () => {
     expect(service.consumePageRedirectUrl()).toBeNull();
   });
 
-  it('does not hard-redirect on the server', async () => {
+  it('does not try to hard-redirect on the server', async () => {
+    const responseInit: ResponseInit = { status: 200, headers: new Headers() };
     setup({
       platformId: 'server',
+      responseInit,
       selectorOverrides: [
         {
           selector: CurrentResourceSelectors.getCurrentResource,
@@ -261,9 +266,9 @@ describe('RedirectLinkService', () => {
 
     const result = await firstValueFrom(service.prepareResourceLanding(RESOURCE_ID));
 
-    expect(result).toBe(true);
+    expect(result).toBe(false);
     expect(windowMock.location.replace).not.toHaveBeenCalled();
-    expect(service.consumePageRedirectUrl()).toBe(REDIRECT_URL);
+    expect(service.consumePageRedirectUrl()).toBeNull();
   });
 
   it('reuses pending resource redirect without reloading', async () => {
@@ -335,5 +340,43 @@ describe('RedirectLinkService', () => {
 
     expect(result).toBe(false);
     expect(windowMock.location.replace).toHaveBeenCalledWith(REDIRECT_URL);
+  });
+
+  it('sets the SSR response status and Location header for resource redirects', async () => {
+    const responseInit: ResponseInit = { status: 200, headers: new Headers() };
+    setup({
+      platformId: 'server',
+      responseInit,
+      selectorOverrides: [
+        {
+          selector: CurrentResourceSelectors.getCurrentResource,
+          value: createResource({ redirectUrl: REDIRECT_URL }),
+        },
+      ],
+    });
+
+    const result = await firstValueFrom(service.interceptResource(RESOURCE_ID));
+
+    expect(result).toBe(true);
+    expect(responseInit.status).toBe(301);
+    expect(responseInit.headers).toBeInstanceOf(Headers);
+    expect(new Headers(responseInit.headers).get('Location')).toBe(REDIRECT_URL);
+    expect(windowMock.location.replace).not.toHaveBeenCalled();
+    expect(router.createUrlTree).not.toHaveBeenCalled();
+    expect(service.consumePageRedirectUrl()).toBeNull();
+  });
+
+  it('sets the SSR response status and Location header for provider redirects', async () => {
+    const responseInit: ResponseInit = { status: 200, headers: new Headers() };
+    setup({ platformId: 'server', responseInit });
+
+    const result = await firstValueFrom(service.interceptProvider(RedirectProviderType.Preprints, PROVIDER_ID));
+
+    expect(result).toBe(true);
+    expect(responseInit.status).toBe(301);
+    expect(responseInit.headers).toBeInstanceOf(Headers);
+    expect(new Headers(responseInit.headers).get('Location')).toBe(REDIRECT_URL);
+    expect(router.createUrlTree).not.toHaveBeenCalled();
+    expect(service.consumePageRedirectUrl()).toBeNull();
   });
 });
