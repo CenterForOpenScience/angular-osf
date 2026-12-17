@@ -92,6 +92,7 @@ describe('RedirectLinkService', () => {
         MockProvider(WINDOW, windowMock as unknown as Window),
         MockProvider(PLATFORM_ID, overrides.platformId ?? 'browser'),
         { provide: RESPONSE_INIT, useValue: overrides.responseInit ?? {} },
+        ...(overrides.responseInit ? [{ provide: RESPONSE_INIT, useValue: overrides.responseInit }] : []),
         MockProvider(RedirectApiService, redirectApiService),
       ],
     });
@@ -251,8 +252,10 @@ describe('RedirectLinkService', () => {
   });
 
   it('does not try to hard-redirect on the server', async () => {
+    const responseInit: ResponseInit = { status: 200, headers: new Headers() };
     setup({
       platformId: 'server',
+      responseInit,
       selectorOverrides: [
         {
           selector: CurrentResourceSelectors.getCurrentResource,
