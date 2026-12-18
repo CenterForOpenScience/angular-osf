@@ -39,6 +39,7 @@ export class GenericFilterComponent {
   isSearchLoading = input<boolean>(false);
   selectedOptions = input<FilterOption[]>([]);
   placeholder = input<string>('');
+  label = input<string>('');
   filterOperator = input<FilterOperatorOption>(FilterOperatorOption.AnyOf);
 
   selectedOptionsChanged = output<FilterOption[]>();

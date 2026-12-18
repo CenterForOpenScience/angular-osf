@@ -1,7 +1,6 @@
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
-import { AutoCompleteModule } from 'primeng/autocomplete';
 import { Checkbox, CheckboxChangeEvent } from 'primeng/checkbox';
 
 import { delay, of } from 'rxjs';
@@ -9,7 +8,7 @@ import { delay, of } from 'rxjs';
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 
 import { FILTER_PLACEHOLDERS } from '@osf/shared/constants/filter-placeholders';
 import {
@@ -30,8 +29,6 @@ import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.comp
     AccordionContent,
     AccordionHeader,
     AccordionPanel,
-    AutoCompleteModule,
-    ReactiveFormsModule,
     GenericFilterComponent,
     TranslatePipe,
     LoadingSpinnerComponent,
@@ -59,7 +56,6 @@ export class SearchFiltersComponent {
 
   readonly String = String;
   readonly Boolean = Boolean;
-  readonly FILTER_PLACEHOLDERS = FILTER_PLACEHOLDERS;
 
   private destroyRef = inject(DestroyRef);
   private readonly SCROLL_DELAY_MS = 300;

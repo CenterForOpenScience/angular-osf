@@ -7,7 +7,6 @@ import {
   FilterOperatorOption,
   FilterOption,
 } from '@osf/shared/models/search/discoverable-filter.model';
-import { FILTER_PLACEHOLDERS } from '@shared/constants/filter-placeholders';
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
 
@@ -79,13 +78,6 @@ describe('SearchFiltersComponent', () => {
     expect(component.isLoading()).toBe(false);
     expect(component.showEmptyState()).toBe(true);
     expect(component.plainStyle()).toBe(false);
-  });
-
-  it('should have access to FILTER_PLACEHOLDERS constant', () => {
-    fixture.componentRef.setInput('filters', []);
-    fixture.detectChanges();
-
-    expect(component.FILTER_PLACEHOLDERS).toEqual(FILTER_PLACEHOLDERS);
   });
 
   it('should compute visibleFilters correctly', () => {
