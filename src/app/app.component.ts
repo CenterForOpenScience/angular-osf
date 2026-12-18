@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, ResolveStart, Router, RouterOutlet } from '@angular/router';
 
 import { ENVIRONMENT } from '@core/provider/environment.provider';
+import { DownloadCookieService } from '@core/services/download-cookie.service';
 import { MaintenanceModeService } from '@core/services/maintenance-mode.service';
 import { GetCurrentUser } from '@core/store/user';
 import { GetEmails, UserEmailsSelectors } from '@core/store/user-emails';
@@ -40,6 +41,7 @@ export class AppComponent implements OnInit {
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   private readonly loaderService = inject(LoaderService);
   private readonly maintenanceModeService = inject(MaintenanceModeService);
+  private readonly downloadCookieService = inject(DownloadCookieService);
 
   unverifiedEmails = select(UserEmailsSelectors.getUnverifiedEmails);
   isMaintenanceMode = this.maintenanceModeService.isActive;
@@ -63,6 +65,7 @@ export class AppComponent implements OnInit {
         .subscribe();
 
       this.maintenanceModeService.checkOnce();
+      this.downloadCookieService.initialize();
 
       this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
         if (event instanceof ResolveStart) {
