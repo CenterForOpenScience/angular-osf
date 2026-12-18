@@ -127,10 +127,21 @@ export class RegistryOverviewComponent implements OnInit, OnDestroy {
     return responses.find((r) => r.reviewsState === RevisionReviewStates.RevisionInProgress);
   });
 
-  readonly schemaResponse = computed(() => {
-    const schemaResponses = this.schemaResponses() || [];
-    return schemaResponses[this.selectedRevisionIndex()] ?? null;
+  readonly overviewSchemaResponses = computed(() => {
+    const schemaResponses = this.schemaResponses() ?? [];
+
+    return this.isModeration()
+      ? schemaResponses
+      : schemaResponses.filter(
+          (response) => response.reviewsState === RevisionReviewStates.Approved || response.isOriginalResponse
+        );
   });
+
+  readonly unApprovedRevisionId = computed(
+    () => this.schemaResponses()?.find((r) => r.reviewsState === RevisionReviewStates.Unapproved)?.id ?? null
+  );
+
+  readonly schemaResponse = computed(() => this.overviewSchemaResponses()[this.selectedRevisionIndex()] ?? null);
 
   private readonly registryId = toSignal(
     this.route.parent?.params.pipe(map((params) => params['id'])) ?? of(undefined)
@@ -174,10 +185,6 @@ export class RegistryOverviewComponent implements OnInit, OnDestroy {
     this.signpostingService.removeSignpostingLinkTags();
   }
 
-  openRevision(revisionIndex: number): void {
-    this.selectedRevisionIndex.set(revisionIndex);
-  }
-
   onUpdateRegistration(id: string): void {
     this.loaderService.show();
     this.actions
@@ -197,12 +204,10 @@ export class RegistryOverviewComponent implements OnInit, OnDestroy {
   }
 
   onContinueUpdateRegistration(): void {
-    const unapproved = this.revisionInProgress()?.reviewsState === RevisionReviewStates.Unapproved;
-    if (unapproved) {
-      this.navigateToRevision('review');
-    } else {
-      this.navigateToRevision('justification');
-    }
+    const revisionId = this.revisionId() || this.revisionInProgress()?.id;
+    if (!revisionId) return;
+
+    this.router.navigate([`/registries/revisions/${revisionId}/justification`]);
   }
 
   handleOpenMakeDecisionDialog(): void {
@@ -247,11 +252,5 @@ export class RegistryOverviewComponent implements OnInit, OnDestroy {
           this.actions.getRegistryById(registryId);
         }
       });
-  }
-
-  private navigateToRevision(page: 'justification' | 'review'): void {
-    const revisionId = this.revisionId() || this.revisionInProgress()?.id;
-    if (!revisionId) return;
-    this.router.navigate([`/registries/revisions/${revisionId}/${page}`]);
   }
 }

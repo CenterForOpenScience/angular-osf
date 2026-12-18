@@ -82,15 +82,14 @@
               ></osf-registry-statuses>
 
               <osf-registry-revisions
+                [canEdit]="canUpdate()"
                 [registry]="currentRegistry"
-                [schemaResponses]="schemaResponses()"
-                [selectedRevisionIndex]="selectedRevisionIndex()"
-                (openRevision)="openRevision($event)"
+                [schemaResponses]="overviewSchemaResponses()"
+                [isSubmitting]="isSchemaResponsesLoading()"
+                [unApprovedRevisionId]="unApprovedRevisionId()"
+                [(selectedRevisionIndex)]="selectedRevisionIndex"
                 (updateRegistration)="onUpdateRegistration($event)"
                 (continueUpdate)="onContinueUpdateRegistration()"
-                [isModeration]="isModeration()"
-                [isSubmitting]="isSchemaResponsesLoading()"
-                [canEdit]="canUpdate()"
               >
               </osf-registry-revisions>
             </div>

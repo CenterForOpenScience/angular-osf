@@ -9,15 +9,14 @@ import { ChangeDetectionStrategy, Component, computed, HostBinding, inject, inpu
 import { RouterLink } from '@angular/router';
 
 import { ENVIRONMENT } from '@core/provider/environment.provider';
-import { RegistrationWithdrawDialogComponent } from '@osf/features/registry/components/registration-withdraw-dialog/registration-withdraw-dialog.component';
 import { RegistrationReviewStates } from '@osf/shared/enums/registration-review-states.enum';
 import { RegistryStatus } from '@osf/shared/enums/registry-status.enum';
-import { RevisionReviewStates } from '@osf/shared/enums/revision-review-states.enum';
 import { CustomConfirmationService } from '@osf/shared/services/custom-confirmation.service';
 import { CustomDialogService } from '@osf/shared/services/custom-dialog.service';
 
 import { RegistrationOverviewModel } from '../../models';
 import { MakePublic } from '../../store/registry';
+import { RegistrationWithdrawDialogComponent } from '../registration-withdraw-dialog/registration-withdraw-dialog.component';
 
 @Component({
   selector: 'osf-registry-statuses',
@@ -37,9 +36,6 @@ export class RegistryStatusesComponent {
   registry = input.required<RegistrationOverviewModel | null>();
   canEdit = input<boolean>(false);
   isModeration = input<boolean>(false);
-
-  readonly RegistryStatus = RegistryStatus;
-  readonly RevisionReviewStates = RevisionReviewStates;
 
   private readonly actions = createDispatchMap({ makePublic: MakePublic });
 

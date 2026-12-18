@@ -15,10 +15,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { RegistrationBlocksDataComponent } from '@osf/shared/components/registration-blocks-data/registration-blocks-data.component';
 import { INPUT_VALIDATION_MESSAGES } from '@osf/shared/constants/input-validation-messages.const';
 import { RevisionReviewStates } from '@osf/shared/enums/revision-review-states.enum';
+import { MessageStatusInfo } from '@osf/shared/models/message-status-info.model';
 import { CustomConfirmationService } from '@osf/shared/services/custom-confirmation.service';
 import { CustomDialogService } from '@osf/shared/services/custom-dialog.service';
 import { ToastService } from '@osf/shared/services/toast.service';
 
+import {
+  REVISION_APPROVAL_STATUS_BY_STATE,
+  REVISION_REJECTED_STATUS,
+} from '../../constants/revision-approval-status.const';
 import { SchemaActionTrigger } from '../../enums';
 import { ClearState, DeleteSchemaResponse, HandleSchemaResponse, RegistriesSelectors } from '../../store';
 import { ConfirmContinueEditingDialogComponent } from '../confirm-continue-editing-dialog/confirm-continue-editing-dialog.component';
@@ -54,10 +59,34 @@ export class JustificationReviewComponent {
 
   private readonly revisionId = this.route.snapshot.params['id'];
 
-  readonly isUnapproved = computed(() => this.schemaResponse()?.reviewsState === RevisionReviewStates.Unapproved);
   readonly inProgress = computed(() => this.schemaResponse()?.reviewsState === RevisionReviewStates.RevisionInProgress);
 
-  changes = computed(() => {
+  readonly canApprove = computed(
+    () =>
+      !!this.schemaResponse()?.isPendingCurrentUserApproval &&
+      this.schemaResponse()?.reviewsState === RevisionReviewStates.Unapproved
+  );
+
+  readonly approvalStatus = computed((): MessageStatusInfo | null => {
+    if (this.canApprove()) {
+      return null;
+    }
+
+    const response = this.schemaResponse();
+    const reviewsState = response?.reviewsState;
+
+    if (reviewsState === RevisionReviewStates.RevisionInProgress && response?.dateSubmitted) {
+      return REVISION_REJECTED_STATUS;
+    }
+
+    if (!reviewsState) {
+      return null;
+    }
+
+    return REVISION_APPROVAL_STATUS_BY_STATE[reviewsState] ?? null;
+  });
+
+  readonly changes = computed(() => {
     const questions = this.buildQuestionMap();
     const updatedResponseKeys = this.schemaResponse()?.updatedResponseKeys || [];
     const uniqueKeys = new Set([...updatedResponseKeys, ...Object.keys(this.updatedFields())]);
