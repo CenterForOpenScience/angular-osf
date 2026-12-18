@@ -9,6 +9,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationEnd, ResolveStart, Router } from '@angular/router';
 
 import { ENVIRONMENT } from '@core/provider/environment.provider';
+import { DownloadCookieService } from '@core/services/download-cookie.service';
 import { MaintenanceModeService } from '@core/services/maintenance-mode.service';
 import { GetCurrentUser } from '@core/store/user';
 import { GetEmails, UserEmailsSelectors } from '@core/store/user-emails';
@@ -17,6 +18,10 @@ import { CustomDialogService } from '@osf/shared/services/custom-dialog.service'
 
 import { provideOSFCore } from '@testing/osf.testing.provider';
 import { CustomDialogServiceMockBuilder } from '@testing/providers/custom-dialog-provider.mock';
+import {
+  DownloadCookieServiceMock,
+  DownloadCookieServiceMockType,
+} from '@testing/providers/download-cookie.service.mock';
 import { LoaderServiceMock, provideLoaderServiceMock } from '@testing/providers/loader-service.mock';
 import {
   MaintenanceModeServiceMock,
@@ -42,6 +47,7 @@ describe('AppComponent', () => {
   let customDialogServiceMock: ReturnType<CustomDialogServiceMockBuilder['build']>;
   let gtmServiceMock: { pushTag: Mock };
   let maintenanceModeServiceMock: MaintenanceModeServiceMockType;
+  let downloadCookieServiceMock: DownloadCookieServiceMockType;
 
   const unverifiedEmail: AccountEmailModel = {
     id: 'email-1',
@@ -66,6 +72,7 @@ describe('AppComponent', () => {
     customDialogServiceMock = CustomDialogServiceMockBuilder.create().withDefaultOpen().build();
     gtmServiceMock = { pushTag: vi.fn() };
     maintenanceModeServiceMock = MaintenanceModeServiceMock.simple(overrides.isMaintenanceMode ?? false);
+    downloadCookieServiceMock = DownloadCookieServiceMock.simple();
 
     TestBed.configureTestingModule({
       imports: [AppComponent, ...MockComponents(ToastComponent, FullScreenLoaderComponent)],
@@ -76,6 +83,7 @@ describe('AppComponent', () => {
         MockProvider(CustomDialogService, customDialogServiceMock),
         MockProvider(GoogleTagManagerService, gtmServiceMock),
         MockProvider(MaintenanceModeService, maintenanceModeServiceMock),
+        MockProvider(DownloadCookieService, downloadCookieServiceMock),
         MockProvider(PLATFORM_ID, overrides.isBrowser === false ? 'server' : 'browser'),
         provideMockStore({
           signals: mergeSignalOverrides(
@@ -163,6 +171,11 @@ describe('AppComponent', () => {
     expect(maintenanceModeServiceMock.checkOnce).toHaveBeenCalledTimes(1);
   });
 
+  it('should initialize download cookie refresh on init in browser', () => {
+    setup();
+    expect(downloadCookieServiceMock.initialize).toHaveBeenCalledTimes(1);
+  });
+
   it('should render the maintenance overlay when maintenance mode is active', () => {
     setup({ isMaintenanceMode: true });
     expect(fixture.nativeElement.querySelector('.maintenance-overlay')).toBeTruthy();
@@ -180,6 +193,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(store.dispatch).not.toHaveBeenCalled();
     expect(maintenanceModeServiceMock.checkOnce).not.toHaveBeenCalled();
+    expect(downloadCookieServiceMock.initialize).not.toHaveBeenCalled();
     expect(loaderServiceMock.show).not.toHaveBeenCalled();
     expect(loaderServiceMock.hide).not.toHaveBeenCalled();
     expect(gtmServiceMock.pushTag).not.toHaveBeenCalled();
