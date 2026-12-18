@@ -6,7 +6,7 @@ import { Button } from 'primeng/button';
 import { ButtonGroupModule } from 'primeng/buttongroup';
 import { Tooltip } from 'primeng/tooltip';
 
-import { filter, map, mergeMap, of, tap } from 'rxjs';
+import { filter, map, of, switchMap, tap } from 'rxjs';
 
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
@@ -32,7 +32,6 @@ import {
   GetCompareVersionContent,
   GetComponentsWikiList,
   GetWikiList,
-  GetWikiModes,
   GetWikiVersionContent,
   GetWikiVersions,
   SetCurrentWiki,
@@ -41,6 +40,7 @@ import {
   WikiSelectors,
 } from '@osf/shared/stores/wiki';
 import { ViewOnlyLinkMessageComponent } from '@shared/components/view-only-link-message/view-only-link-message.component';
+
 @Component({
   selector: 'osf-wiki',
   imports: [
@@ -68,27 +68,25 @@ export class WikiComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
-  WikiModes = WikiModes;
-  homeWikiName = 'Home';
+  private readonly compareVersionLoading = select(WikiSelectors.getCompareVersionsLoading);
+  private readonly wikiListLoading = select(WikiSelectors.getWikiListLoading);
+  private readonly componentsWikiListLoading = select(WikiSelectors.getComponentsWikiListLoading);
 
-  wikiModes = select(WikiSelectors.getWikiModes);
-  previewContent = select(WikiSelectors.getPreviewContent);
-  versionContent = select(WikiSelectors.getWikiVersionContent);
-  compareVersionContent = select(WikiSelectors.getCompareVersionContent);
-  isWikiListLoading = select(WikiSelectors.getWikiListLoading || WikiSelectors.getComponentsWikiListLoading);
-  wikiList = select(WikiSelectors.getWikiList);
-  componentsWikiList = select(WikiSelectors.getComponentsWikiList);
-  currentWikiId = select(WikiSelectors.getCurrentWikiId);
-  wikiVersions = select(WikiSelectors.getWikiVersions);
-  isWikiVersionSubmitting = select(WikiSelectors.getWikiVersionSubmitting);
-  isWikiVersionLoading = select(WikiSelectors.getWikiVersionsLoading);
-  isCompareVersionLoading = select(WikiSelectors.getCompareVersionsLoading);
-  isAnonymous = select(WikiSelectors.isWikiAnonymous);
-  hasWriteAccess = select(CurrentResourceSelectors.hasWriteAccess);
-  disableWikiEdit = select(UserSelectors.isProjectReadOnly);
+  readonly wikiModes = select(WikiSelectors.getWikiModes);
+  readonly previewContent = select(WikiSelectors.getPreviewContent);
+  readonly versionContent = select(WikiSelectors.getWikiVersionContent);
+  readonly compareVersionContent = select(WikiSelectors.getCompareVersionContent);
 
-  actions = createDispatchMap({
-    getWikiModes: GetWikiModes,
+  readonly wikiList = select(WikiSelectors.getWikiList);
+  readonly componentsWikiList = select(WikiSelectors.getComponentsWikiList);
+  readonly currentWikiId = select(WikiSelectors.getCurrentWikiId);
+  readonly wikiVersions = select(WikiSelectors.getWikiVersions);
+  readonly isWikiVersionSubmitting = select(WikiSelectors.getWikiVersionSubmitting);
+  readonly isWikiVersionLoading = select(WikiSelectors.getWikiVersionsLoading);
+  readonly hasWriteAccess = select(CurrentResourceSelectors.hasWriteAccess);
+  readonly disableWikiEdit = select(UserSelectors.isProjectReadOnly);
+
+  readonly actions = createDispatchMap({
     toggleMode: ToggleMode,
     getWikiList: GetWikiList,
     getComponentsWikiList: GetComponentsWikiList,
@@ -103,42 +101,52 @@ export class WikiComponent {
     clearWiki: ClearWiki,
   });
 
-  wikiIdFromQueryParams = this.route.snapshot.queryParams['wiki'];
-  readonly projectId = toSignal(this.route.parent?.params.pipe(map((params) => params['id'])) ?? of(undefined));
+  readonly WikiModes = WikiModes;
 
-  readonly hasViewOnly = computed(() => this.viewOnlyService.hasViewOnlyParam(this.router));
+  readonly projectId = toSignal<string | undefined>(
+    this.route.parent?.params.pipe(map((params) => params['id'])) ?? of(undefined)
+  );
+
+  readonly hasViewOnly = this.viewOnlyService.hasViewOnlyParam(this.router);
+
+  readonly isCompareVersionLoading = computed(() => this.isWikiVersionLoading() || this.compareVersionLoading());
+  readonly isWikiListLoading = computed(() => this.wikiListLoading() || this.componentsWikiListLoading());
 
   readonly disabledEditTooltip = computed(() =>
     this.disableWikiEdit() ? 'common.errorMessages.actionUnavailable' : ''
   );
 
   constructor() {
-    this.actions
-      .getWikiList(ResourceType.Project, this.projectId())
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        tap(() => {
-          if (!this.wikiIdFromQueryParams) {
-            this.navigateToWiki(this.wikiList()?.[0]?.id || '');
-          }
-          if (!this.wikiList()?.length && this.hasWriteAccess()) {
-            this.actions.createWiki(ResourceType.Project, this.projectId(), this.homeWikiName);
-          }
-        })
-      )
-      .subscribe();
+    const projectId = this.projectId();
+    const wikiIdFromQueryParams = this.route.snapshot.queryParams['wiki'];
+    const homeWikiName = 'Home';
 
-    this.actions.getComponentsWikiList(ResourceType.Project, this.projectId());
+    if (projectId) {
+      this.actions
+        .getWikiList(ResourceType.Project, projectId)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          tap(() => {
+            if (!wikiIdFromQueryParams) {
+              this.navigateToWiki(this.wikiList()?.[0]?.id || '');
+            }
+            if (!this.wikiList()?.length && this.hasWriteAccess()) {
+              this.actions.createWiki(ResourceType.Project, projectId, homeWikiName);
+            }
+          })
+        )
+        .subscribe();
+
+      this.actions.getComponentsWikiList(ResourceType.Project, projectId);
+    }
 
     this.route.queryParams
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         map((params) => params['wiki']),
-        filter((wikiId) => wikiId),
-        tap((wikiId) => {
-          this.actions.setCurrentWiki(wikiId);
-        }),
-        mergeMap((wikiId) => this.actions.getWikiVersions(wikiId))
+        filter((wikiId) => !!wikiId),
+        tap((wikiId) => this.actions.setCurrentWiki(wikiId)),
+        switchMap((wikiId) => this.actions.getWikiVersions(wikiId))
       )
       .subscribe();
 
@@ -166,7 +174,10 @@ export class WikiComponent {
   }
 
   onDeleteWiki() {
-    this.actions.deleteWiki(this.currentWikiId()).pipe(tap(() => this.navigateToWiki(this.currentWikiId())));
+    this.actions
+      .deleteWiki(this.currentWikiId())
+      .pipe(tap(() => this.navigateToWiki(this.currentWikiId())))
+      .subscribe();
   }
 
   onSaveContent(content: string) {
