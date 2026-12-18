@@ -1,4 +1,5 @@
 <div class="resource p-4">
+  @let resourceValue = resource();
   <p-accordion (onOpen)="onOpen()">
     <p-accordion-panel value="0" class="gap-2">
       <p-accordion-header class="flex flex-row align-items-start gap-3 p-0">
@@ -13,7 +14,7 @@
         <h2>
           <a
             class="block line-height-4 dark-blue-link word-break-word"
-            [href]="resource().absoluteUrl"
+            [href]="resourceValue.absoluteUrl"
             target="_blank"
             rel="noopener noreferrer"
             data-test-search-result-card-title-link
@@ -37,7 +38,12 @@
             rel="noopener noreferrer"
             data-test-search-result-card-orcid-link
           >
-            <img ngSrc="assets/icons/colored/orcid.svg" width="16" height="16" alt="orcid" />
+            <img
+              ngSrc="assets/icons/colored/orcid.svg"
+              width="16"
+              height="16"
+              [alt]="'common.socials.orcid' | translate"
+            />
           </a>
         }
       </div>
@@ -55,40 +61,40 @@
               {{ affiliatedEntity.name }}{{ $last ? '' : ', ' }}
             </a>
           }
-          @if (resource().creators.length > limit) {
+          @if (resourceValue.creators.length > limit) {
             <p class="inline" data-test-search-result-card-affiliated-entities-more>
-              &nbsp;{{ 'resourceCard.andCountMore' | translate: { count: resource().creators.length - limit } }}
+              &nbsp;{{ 'resourceCard.andCountMore' | translate: { count: resourceValue.creators.length - limit } }}
             </p>
           }
         </div>
       }
 
-      @if (resource().isPartOf) {
+      @if (resourceValue.isPartOf) {
         <div class="flex flex-row gap-1 line-height-3" data-test-search-result-card-is-part-of>
           <p class="white-space-nowrap">{{ 'resourceCard.labels.from' | translate }}</p>
           <a
             class="block white-space-normal word-break-word"
-            [href]="resource().isPartOf!.absoluteUrl"
+            [href]="resourceValue.isPartOf!.absoluteUrl"
             target="_blank"
             rel="noopener noreferrer"
             data-test-search-result-card-is-part-of-link
           >
-            {{ resource().isPartOf!.name }}
+            {{ resourceValue.isPartOf!.name }}
           </a>
         </div>
       }
 
-      @if (resource().isContainedBy) {
+      @if (resourceValue.isContainedBy) {
         <div class="flex flex-row gap-1 line-height-3" data-test-search-result-card-is-contained-by>
           <p class="white-space-nowrap">{{ 'resourceCard.labels.from' | translate }}</p>
           <a
             class="block white-space-normal"
-            [href]="resource().isContainedBy!.absoluteUrl"
+            [href]="resourceValue.isContainedBy!.absoluteUrl"
             target="_blank"
             rel="noopener noreferrer"
             data-test-search-result-card-is-contained-by-link
           >
-            {{ resource().isContainedBy!.name }}
+            {{ resourceValue.isContainedBy!.name }}
           </a>
         </div>
       }
@@ -109,58 +115,51 @@
         </div>
       }
 
-      @if (resource().context) {
+      @if (resourceValue.context) {
         <div class="flex flex-row gap-1 line-height-3 flex-wrap">
           <p
             data-test-search-result-card-context
-            [innerHTML]="`${('resourceCard.labels.context' | translate)}: ${resource().context}`"
+            [innerHTML]="`${('resourceCard.labels.context' | translate)}: ${resourceValue.context}`"
           ></p>
         </div>
       }
 
-      @if (
-        resource().resourceType === ResourceType.Registration ||
-        resource().resourceType === ResourceType.RegistrationComponent
-      ) {
+      @if (isRegistration()) {
         <osf-data-resources
           class="mt-1"
-          [absoluteUrl]="resource().absoluteUrl"
-          [hasData]="!!resource().hasDataResource"
-          [hasAnalyticCode]="resource().hasAnalyticCodeResource"
-          [hasMaterials]="resource().hasMaterialsResource"
-          [hasPapers]="resource().hasPapersResource"
-          [hasSupplements]="resource().hasSupplementalResource"
+          [absoluteUrl]="resourceValue.absoluteUrl"
+          [hasData]="!!resourceValue.hasDataResource"
+          [hasAnalyticCode]="resourceValue.hasAnalyticCodeResource"
+          [hasMaterials]="resourceValue.hasMaterialsResource"
+          [hasPapers]="resourceValue.hasPapersResource"
+          [hasSupplements]="resourceValue.hasSupplementalResource"
         />
       }
-      <p-accordion-content>
+      <p-accordion-content [pt]="{ root: { role: null, 'aria-labelledby': null } }">
         <div class="flex flex-column pt-1">
           <hr class="w-full break-line my-2" />
 
-          @switch (resource().resourceType) {
+          @switch (resourceValue.resourceType) {
             @case (ResourceType.Agent) {
-              <osf-user-secondary-metadata
-                [resource]="resource()"
-                [isDataLoading]="isLoading()"
-                [userRelatedCounts]="userRelatedCounts()"
-              />
+              <osf-user-secondary-metadata [isDataLoading]="isLoading()" [userRelatedCounts]="userRelatedCounts()" />
             }
             @case (ResourceType.Registration) {
-              <osf-registration-secondary-metadata [resource]="resource()" />
+              <osf-registration-secondary-metadata [resource]="resourceValue" />
             }
             @case (ResourceType.RegistrationComponent) {
-              <osf-registration-secondary-metadata [resource]="resource()" />
+              <osf-registration-secondary-metadata [resource]="resourceValue" />
             }
             @case (ResourceType.Project) {
-              <osf-project-secondary-metadata [resource]="resource()" />
+              <osf-project-secondary-metadata [resource]="resourceValue" />
             }
             @case (ResourceType.ProjectComponent) {
-              <osf-project-secondary-metadata [resource]="resource()" />
+              <osf-project-secondary-metadata [resource]="resourceValue" />
             }
             @case (ResourceType.Preprint) {
-              <osf-preprint-secondary-metadata [resource]="resource()" />
+              <osf-preprint-secondary-metadata [resource]="resourceValue" />
             }
             @case (ResourceType.File) {
-              <osf-file-secondary-metadata [resource]="resource()" />
+              <osf-file-secondary-metadata [resource]="resourceValue" />
             }
           }
         </div>

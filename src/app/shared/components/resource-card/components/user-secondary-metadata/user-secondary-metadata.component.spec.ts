@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ResourceType } from '@shared/enums/resource-type.enum';
-import { ResourceModel } from '@shared/models/search/resource.model';
+import { UserRelatedCounts } from '@osf/shared/models/user-related-counts/user-related-counts.model';
 
-import { MOCK_AGENT_RESOURCE } from '@testing/mocks/resource.mock';
 import { provideOSFCore } from '@testing/osf.testing.provider';
 
 import { UserSecondaryMetadataComponent } from './user-secondary-metadata.component';
@@ -12,9 +10,12 @@ describe('UserSecondaryMetadataComponent', () => {
   let component: UserSecondaryMetadataComponent;
   let fixture: ComponentFixture<UserSecondaryMetadataComponent>;
 
-  const mockResource: ResourceModel = {
-    ...MOCK_AGENT_RESOURCE,
-    resourceType: ResourceType.Agent,
+  const mockUserRelatedCounts: UserRelatedCounts = {
+    projects: 2,
+    registrations: 1,
+    preprints: 3,
+    employment: 'OSF',
+    education: 'University',
   };
 
   beforeEach(() => {
@@ -28,32 +29,33 @@ describe('UserSecondaryMetadataComponent', () => {
   });
 
   it('should create', () => {
-    fixture.componentRef.setInput('resource', mockResource);
     fixture.detectChanges();
 
     expect(component).toBeTruthy();
   });
 
-  it('should have resource as required input', () => {
-    fixture.componentRef.setInput('resource', mockResource);
+  it('should default isDataLoading to true', () => {
     fixture.detectChanges();
 
-    expect(component.resource()).toEqual(mockResource);
+    expect(component.isDataLoading()).toBe(true);
   });
 
-  it('should update when resource input changes', () => {
-    fixture.componentRef.setInput('resource', mockResource);
+  it('should update when userRelatedCounts input changes', () => {
+    fixture.componentRef.setInput('isDataLoading', false);
+    fixture.componentRef.setInput('userRelatedCounts', mockUserRelatedCounts);
     fixture.detectChanges();
 
-    const updatedResource: ResourceModel = {
-      ...mockResource,
-      description: 'Updated description',
+    expect(component.userRelatedCounts()).toEqual(mockUserRelatedCounts);
+
+    const updatedCounts: UserRelatedCounts = {
+      ...mockUserRelatedCounts,
+      projects: 5,
     };
 
-    fixture.componentRef.setInput('resource', updatedResource);
+    fixture.componentRef.setInput('userRelatedCounts', updatedCounts);
     fixture.detectChanges();
 
-    expect(component.resource()).toEqual(updatedResource);
-    expect(component.resource().description).toBe('Updated description');
+    expect(component.userRelatedCounts()).toEqual(updatedCounts);
+    expect(component.userRelatedCounts()?.projects).toBe(5);
   });
 });

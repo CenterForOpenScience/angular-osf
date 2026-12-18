@@ -54,19 +54,23 @@ import { UserSecondaryMetadataComponent } from './components/user-secondary-meta
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResourceCardComponent {
-  private resourceCardService = inject(ResourceCardService);
-  private translateService = inject(TranslateService);
+  private readonly resourceCardService = inject(ResourceCardService);
+  private readonly translateService = inject(TranslateService);
 
-  isSmall = toSignal(inject(IS_XSMALL));
+  readonly isSmall = toSignal(inject(IS_XSMALL));
 
-  resource = input.required<ResourceModel>();
-  provider = input<PreprintProviderDetails | null>();
-  userRelatedCounts = signal<UserRelatedCounts | null>(null);
+  readonly resource = input.required<ResourceModel>();
+  readonly provider = input<PreprintProviderDetails | null>();
 
-  ResourceType = ResourceType;
-  limit = 4;
+  readonly userRelatedCounts = signal<UserRelatedCounts | null>(null);
 
-  cardTypeLabel = computed(() => {
+  readonly ResourceType = ResourceType;
+  readonly limit = 4;
+
+  readonly isLoading = signal(false);
+  readonly dataIsLoaded = signal(false);
+
+  readonly cardTypeLabel = computed(() => {
     const item = this.resource();
     if (item.resourceType === ResourceType.Preprint) {
       if (this.provider()) {
@@ -76,7 +80,7 @@ export class ResourceCardComponent {
     return CardLabelTranslationKeys[item.resourceType]!;
   });
 
-  displayTitle = computed(() => {
+  readonly displayTitle = computed(() => {
     const resource = this.resource();
     const resourceType = resource.resourceType;
 
@@ -88,13 +92,13 @@ export class ResourceCardComponent {
     return resource.title;
   });
 
-  orcids = computed(() => {
+  readonly orcids = computed(() => {
     const identifiers = this.resource().identifiers;
 
     return identifiers.filter((value) => value.includes('orcid.org'));
   });
 
-  affiliatedEntities = computed(() => {
+  readonly affiliatedEntities = computed(() => {
     const resource = this.resource();
     const resourceType = resource.resourceType;
     if (resourceType === ResourceType.Agent) {
@@ -110,9 +114,14 @@ export class ResourceCardComponent {
     return [];
   });
 
-  isWithdrawn = computed(() => !!this.resource().dateWithdrawn);
+  readonly isWithdrawn = computed(() => !!this.resource().dateWithdrawn);
 
-  dateFields = computed(() => {
+  readonly isRegistration = computed(() => {
+    const resourceType = this.resource().resourceType;
+    return resourceType === ResourceType.Registration || resourceType === ResourceType.RegistrationComponent;
+  });
+
+  readonly dateFields = computed(() => {
     const resource = this.resource();
     switch (resource.resourceType) {
       case ResourceType.Agent:
@@ -143,11 +152,8 @@ export class ResourceCardComponent {
     }
   });
 
-  isLoading = signal(false);
-  dataIsLoaded = false;
-
   onOpen() {
-    if (!this.resource() || this.dataIsLoaded || this.resource().resourceType !== ResourceType.Agent) {
+    if (!this.resource() || this.dataIsLoaded() || this.resource().resourceType !== ResourceType.Agent) {
       return;
     }
 
@@ -163,7 +169,7 @@ export class ResourceCardComponent {
       .pipe(
         finalize(() => {
           this.isLoading.set(false);
-          this.dataIsLoaded = true;
+          this.dataIsLoaded.set(true);
         })
       )
       .subscribe((res) => {

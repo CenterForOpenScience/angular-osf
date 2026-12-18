@@ -37,15 +37,19 @@
   @if (resourceValue.isPartOfCollection) {
     <p data-test-search-result-card-project-collection>
       {{ 'resourceCard.labels.collection' | translate }}
-      <a
-        class="font-bold"
-        [attr.href]="resourceValue.isPartOfCollection!.absoluteUrl || null"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-test-search-result-card-project-collection-link
-      >
-        {{ resourceValue.isPartOfCollection!.name }}
-      </a>
+      @if (resourceValue.isPartOfCollection.absoluteUrl) {
+        <a
+          class="font-bold"
+          [href]="resourceValue.isPartOfCollection.absoluteUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-test-search-result-card-project-collection-link
+        >
+          {{ resourceValue.isPartOfCollection.name }}
+        </a>
+      } @else {
+        <span class="font-bold">{{ resourceValue.isPartOfCollection.name }}</span>
+      }
     </p>
   }
 
@@ -58,15 +62,19 @@
   @if (resourceValue.license) {
     <p data-test-search-result-card-project-license>
       {{ 'common.labels.license' | translate }}:
-      <a
-        class="font-bold"
-        [attr.href]="resourceValue.license!.absoluteUrl || null"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-test-search-result-card-project-license-link
-      >
-        {{ resourceValue.license!.name }}
-      </a>
+      @if (resourceValue.license.absoluteUrl) {
+        <a
+          class="font-bold"
+          [href]="resourceValue.license.absoluteUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-test-search-result-card-project-license-link
+        >
+          {{ resourceValue.license.name }}
+        </a>
+      } @else {
+        <span class="font-bold">{{ resourceValue.license.name }}</span>
+      }
     </p>
   }
 
