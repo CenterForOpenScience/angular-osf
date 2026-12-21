@@ -2,6 +2,20 @@
   display: flex;
 }
 
+.panel-item {
+  height: 2.5rem;
+
+  &.active {
+    background-color: var(--pr-blue-1);
+    border-radius: 0.25rem;
+    color: var(--white);
+    font-weight: 700;
+
+    --p-button-text-primary-color: var(--white);
+    --p-button-text-primary-hover-background: var(--pr-blue-3);
+  }
+}
+
 .wiki-list-expanded {
   min-width: 300px;
   width: 300px;
