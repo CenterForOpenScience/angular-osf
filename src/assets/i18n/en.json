@@ -2201,7 +2201,11 @@
       "successDeleteDraft": "Draft update successfully deleted.",
       "successSubmit": "Justification update successfully submitted.",
       "title": "Justification for update",
-      "updatedList": "List of updated registration questions"
+      "pendingModeration": "This update is waiting on decisions from moderators.",
+      "updateApproved": "This update has been approved.",
+      "updateRejected": "This update was rejected and returned to a draft state.",
+      "updatedList": "List of updated registration questions",
+      "waitingOnOtherAdmins": "This update is waiting on approval from other admins."
     },
     "metadata": {
       "addContributors": "Add Contributor By Search",

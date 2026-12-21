@@ -1,7 +1,7 @@
-<section class="flex flex-column flex-1 bg-white p-3 md:p-4 gap-4 w-full">
+<section class="flex flex-column flex-1 gap-4 w-full bg-white p-3 md:p-4">
   <p-card>
     <h2 class="mb-4">{{ 'registries.justification.step' | translate }}</h2>
-    <h4 class="mb-2">{{ 'registries.justification.title' | translate }}</h4>
+    <h3 class="text-sm mb-2">{{ 'registries.justification.title' | translate }}</h3>
 
     @if (schemaResponse()?.revisionJustification) {
       <p class="mb-2">{{ schemaResponse()?.revisionJustification }}</p>
@@ -14,7 +14,7 @@
       </div>
     }
 
-    <h4 class="mb-2">{{ 'registries.justification.updatedList' | translate }}</h4>
+    <h3 class="text-sm mb-2">{{ 'registries.justification.updatedList' | translate }}</h3>
 
     @if (changes().length) {
       @for (item of changes(); track item) {
@@ -59,6 +59,12 @@
     </p-card>
   }
 
+  @if (approvalStatus(); as status) {
+    <p-message [severity]="status.severity" [icon]="status.icon" styleClass="w-full">
+      {{ status.label | translate }}
+    </p-message>
+  }
+
   <div class="flex flex-wrap justify-content-end gap-3">
     @if (inProgress()) {
       <p-button [label]="'common.buttons.back' | translate" severity="info" (onClick)="goBack()"></p-button>
@@ -76,7 +82,7 @@
         (onClick)="submit()"
         [loading]="isSchemaResponseLoading()"
       ></p-button>
-    } @else if (isUnapproved()) {
+    } @else if (canApprove()) {
       <p-button
         [label]="'registries.justification.acceptChanges' | translate"
         severity="success"

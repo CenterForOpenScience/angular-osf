@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
 import { Button } from 'primeng/button';
 
-import { ChangeDetectionStrategy, Component, computed, HostBinding, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { RegistrationOverviewModel } from '@osf/features/registry/models';
@@ -17,21 +17,18 @@ import { SchemaResponse } from '@osf/shared/models/registration/schema-response.
   templateUrl: './registry-revisions.component.html',
   styleUrl: './registry-revisions.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex-1 flex' },
 })
 export class RegistryRevisionsComponent {
-  @HostBinding('class') classes = 'flex-1 flex';
-
-  registry = input.required<RegistrationOverviewModel | null>();
-  schemaResponses = input.required<SchemaResponse[]>();
-  selectedRevisionIndex = input.required<number>();
-  isSubmitting = input<boolean>(false);
-  isModeration = input<boolean>(false);
-  canEdit = input<boolean>(false);
-  openRevision = output<number>();
+  readonly registry = input.required<RegistrationOverviewModel | null>();
+  readonly schemaResponses = input.required<SchemaResponse[]>();
+  readonly selectedRevisionIndex = model.required<number>();
+  readonly unApprovedRevisionId = input<string | null>(null);
+  readonly isSubmitting = input<boolean>(false);
+  readonly canEdit = input<boolean>(false);
 
   readonly updateRegistration = output<string>();
   readonly continueUpdate = output<void>();
-  readonly RevisionReviewStates = RevisionReviewStates;
 
   readonly registryInProgress = computed(
     () => this.registry()?.revisionState === RevisionReviewStates.RevisionInProgress
@@ -45,34 +42,15 @@ export class RegistryRevisionsComponent {
       this.registry()?.reviewsState === RegistrationReviewStates.Accepted
   );
 
-  readonly unApprovedRevisionId = computed(() => {
-    if (!this.registryAcceptedUnapproved()) return null;
-    return this.schemaResponses()?.find((r) => r.reviewsState === RevisionReviewStates.Unapproved)?.id ?? null;
-  });
+  readonly revisions = computed(() => {
+    const schemaResponses = this.schemaResponses();
+    const total = schemaResponses.length;
 
-  revisions = computed(() => {
-    let schemaResponses = this.schemaResponses() || [];
-
-    schemaResponses = this.isModeration()
-      ? schemaResponses
-      : schemaResponses.filter((r) => r.reviewsState === RevisionReviewStates.Approved || r.isOriginalResponse);
-
-    return schemaResponses.map((response, index) => {
-      const onlyOne = schemaResponses.length === 1;
-      const label = onlyOne
-        ? `registry.overview.original`
-        : index === 0
-          ? `registry.overview.latest`
-          : index === schemaResponses.length - 1
-            ? `registry.overview.original`
-            : `registry.overview.update`;
-      return {
-        ...response,
-        index,
-        label,
-        isSelected: index === this.selectedRevisionIndex(),
-      };
-    });
+    return schemaResponses.map((response, index) => ({
+      id: response.id,
+      label: this.revisionLabel(index, total),
+      version: total - index - 1,
+    }));
   });
 
   startUpdateRegistration() {
@@ -85,11 +63,19 @@ export class RegistryRevisionsComponent {
     this.updateRegistration.emit(registryId);
   }
 
-  emitOpenRevision(index: number) {
-    this.openRevision.emit(index);
-  }
-
   continueUpdateHandler(): void {
     this.continueUpdate.emit();
+  }
+
+  private revisionLabel(index: number, total: number): string {
+    if (total === 1 || index === total - 1) {
+      return 'registry.overview.original';
+    }
+
+    if (index === 0) {
+      return 'registry.overview.latest';
+    }
+
+    return 'registry.overview.update';
   }
 }
