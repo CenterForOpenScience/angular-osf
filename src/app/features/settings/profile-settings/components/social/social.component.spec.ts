@@ -41,4 +41,19 @@ describe('SocialComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should omit saved websites from the form and from the update', () => {
+    const editableKeys = component.links.controls.map((link) => link.value.socialOutput.key);
+    const github = component.links.at(editableKeys.indexOf('github'));
+    const update = vi.spyOn(component.actions, 'updateProfileSettingsSocialLinks');
+
+    expect(editableKeys).not.toContain('profileWebsites');
+    github.get('webAddress')?.setValue('updated-github');
+    component.saveSocialLinks();
+
+    expect(update).toHaveBeenCalledOnce();
+    const [payload] = update.mock.lastCall!;
+    expect(payload).toContainEqual({ github: ['updated-github'] });
+    expect(payload.some((link) => 'profileWebsites' in link)).toBe(false);
+  });
 });
