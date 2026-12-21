@@ -27,7 +27,6 @@ describe('ResourceCardComponent', () => {
   let fixture: ComponentFixture<ResourceCardComponent>;
 
   const mockUserCounts = MOCK_USER_RELATED_COUNTS;
-
   const mockResource: ResourceModel = MOCK_RESOURCE;
   const mockAgentResource: ResourceModel = MOCK_AGENT_RESOURCE;
 
@@ -65,8 +64,9 @@ describe('ResourceCardComponent', () => {
     expect(component.ResourceType).toBe(ResourceType);
   });
 
-  it('should have resource as required model input', () => {
+  it('should accept resource input', () => {
     fixture.componentRef.setInput('resource', mockResource);
+
     expect(component.resource()).toEqual(mockResource);
   });
 
@@ -74,19 +74,30 @@ describe('ResourceCardComponent', () => {
     expect(component.isSmall()).toBe(false);
   });
 
-  it('should return early when resource is null', () => {
-    fixture.componentRef.setInput('resource', null);
+  it('should return true for isRegistration when resource is Registration', () => {
+    fixture.componentRef.setInput('resource', mockResource);
 
-    const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
-
-    component.onOpen();
-
-    expect(getUserCountsSpy).not.toHaveBeenCalled();
+    expect(component.isRegistration()).toBe(true);
   });
 
-  it('should return early when data is already loaded', () => {
+  it('should return true for isRegistration when resource is RegistrationComponent', () => {
+    fixture.componentRef.setInput('resource', {
+      ...mockResource,
+      resourceType: ResourceType.RegistrationComponent,
+    });
+
+    expect(component.isRegistration()).toBe(true);
+  });
+
+  it('should return false for isRegistration when resource is not a registration', () => {
     fixture.componentRef.setInput('resource', mockAgentResource);
-    component.dataIsLoaded = true;
+
+    expect(component.isRegistration()).toBe(false);
+  });
+
+  it('should not fetch user counts when data is already loaded', () => {
+    fixture.componentRef.setInput('resource', mockAgentResource);
+    component.dataIsLoaded.set(true);
 
     const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
 
@@ -95,7 +106,7 @@ describe('ResourceCardComponent', () => {
     expect(getUserCountsSpy).not.toHaveBeenCalled();
   });
 
-  it('should return early when resource type is not Agent', () => {
+  it('should not fetch user counts when resource type is not Agent', () => {
     fixture.componentRef.setInput('resource', mockResource);
 
     const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
@@ -105,24 +116,37 @@ describe('ResourceCardComponent', () => {
     expect(getUserCountsSpy).not.toHaveBeenCalled();
   });
 
-  it('should call service when all conditions are met', () => {
+  it('should not fetch user counts when absoluteUrl has no user id', () => {
+    fixture.componentRef.setInput('resource', {
+      ...mockAgentResource,
+      absoluteUrl: 'https://api.osf.io/v2/users/',
+    });
+
+    const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
+
+    component.onOpen();
+
+    expect(getUserCountsSpy).not.toHaveBeenCalled();
+  });
+
+  it('should fetch user counts and mark data loaded for Agent resources', () => {
     fixture.componentRef.setInput('resource', mockAgentResource);
-    component.dataIsLoaded = false;
 
     const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
 
     component.onOpen();
 
     expect(getUserCountsSpy).toHaveBeenCalledWith('user-123');
+    expect(component.userRelatedCounts()).toEqual(mockUserCounts);
+    expect(component.dataIsLoaded()).toBe(true);
+    expect(component.isLoading()).toBe(false);
   });
 
-  it('should handle resource with absoluteUrl containing user id', () => {
-    const mockResourceWithDifferentUrl = {
+  it('should extract user id from absoluteUrl path', () => {
+    fixture.componentRef.setInput('resource', {
       ...mockAgentResource,
       absoluteUrl: 'https://api.osf.io/v2/users/simple-id-without-slash',
-    };
-    fixture.componentRef.setInput('resource', mockResourceWithDifferentUrl);
-    component.dataIsLoaded = false;
+    });
 
     const getUserCountsSpy = vi.spyOn(TestBed.inject(ResourceCardService), 'getUserRelatedCounts');
 

@@ -40,15 +40,19 @@
   @if (nodeLicense) {
     <p data-test-search-result-card-file-license>
       {{ 'common.labels.license' | translate }}:
-      <a
-        class="font-bold"
-        [attr.href]="nodeLicense!.absoluteUrl || null"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-test-search-result-card-file-license-link
-      >
-        {{ nodeLicense!.name }}
-      </a>
+      @if (nodeLicense.absoluteUrl) {
+        <a
+          class="font-bold"
+          [href]="nodeLicense.absoluteUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-test-search-result-card-file-license-link
+        >
+          {{ nodeLicense.name }}
+        </a>
+      } @else {
+        <span class="font-bold">{{ nodeLicense.name }}</span>
+      }
     </p>
   }
 
