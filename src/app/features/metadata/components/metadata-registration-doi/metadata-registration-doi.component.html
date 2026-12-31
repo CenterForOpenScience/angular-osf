@@ -2,8 +2,12 @@
   <h2>{{ 'project.overview.metadata.registrationDOI' | translate }}</h2>
 
   <div class="mt-4">
-    <a class="font-bold" [href]="registrationDoi()" target="_blank">
-      {{ registrationDoi() }}
-    </a>
+    @if (registrationDoi()) {
+      <a class="font-bold" [href]="registrationDoi()" target="_blank">
+        {{ registrationDoi() }}
+      </a>
+    } @else {
+      <p>{{ 'common.labels.noDoi' | translate }}</p>
+    }
   </div>
 </p-card>
