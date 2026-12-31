@@ -52,6 +52,19 @@ describe('MetadataRegistrationDoiComponent', () => {
     expect(component.registrationDoi()).toBe('');
   });
 
+  it.each([
+    ['there are no identifiers', []],
+    ['the DOI value is empty', [{ ...MOCK_PROJECT_IDENTIFIERS, category: 'doi', value: '' }]],
+    ['there is no DOI identifier', [{ ...MOCK_PROJECT_IDENTIFIERS, category: 'ark' }]],
+  ])('should show "No DOI" instead of a link when %s', (_, identifiers) => {
+    fixture.componentRef.setInput('identifiers', identifiers);
+    fixture.detectChanges();
+
+    expect(component.registrationDoi()).toBe('');
+    expect(fixture.nativeElement.querySelector('a')).toBeNull();
+    expect(fixture.nativeElement.querySelector('p').textContent).toContain('common.labels.noDoi');
+  });
+
   it('should render DOI link in template', () => {
     fixture.componentRef.setInput('identifiers', mockIdentifiers);
     fixture.detectChanges();

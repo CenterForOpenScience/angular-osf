@@ -16,5 +16,8 @@ export class MetadataRegistrationDoiComponent {
   identifiers = input<IdentifierModel[]>([]);
   doiHost = 'https://doi.org/';
 
-  registrationDoi = computed(() => (this.identifiers() ? this.doiHost + this.identifiers()[0]?.value : ''));
+  registrationDoi = computed(() => {
+    const doi = this.identifiers()?.find((identifier) => identifier.category === 'doi')?.value;
+    return doi ? this.doiHost + doi : '';
+  });
 }
